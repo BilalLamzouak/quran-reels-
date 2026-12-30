@@ -11,14 +11,8 @@ const readline = require('readline');
 const {spawnSync} = require('child_process');
 
 const API = process.env.QURAN_API || 'https://api.quran.com/api/v4';
-const RECITERS = [
-  'alafasy', 'husary', 'sudais', 'minshawi', 'abdulbasit', 'shatri', 'rifai',
-  'dussary', 'shuraym', 'muaiqly', 'qatami', 'ghamdi', 'ajmi', 'fares', 'jaber', 'ayyoub', 'juhaynee', 'abdulbasit_mujawwad'
-];
-const RECITER_NAMES = [
-  'مشاري العفاسي', 'محمود خليل الحصري', 'عبدالرحمن السديس', 'محمد صديق المنشاوي', 'عبدالباسط عبدالصمد (مرتل)', 'أبو بكر الشاطري', 'هاني الرفاعي',
-  'ياسر الدوسري', 'سعود الشريم', 'ماهر المعيقلي', 'ناصر القطامي', 'سعد الغامدي', 'أحمد العجمي', 'فارس عباد', 'علي جابر', 'محمد أيوب', 'عبدالله الجهني', 'عبدالباسط عبدالصمد (مجود)'
-];
+const {RECITER_LIST, RECITER_KEYS: RECITERS} = require('./lib/catalog');
+const RECITER_NAMES = RECITER_LIST.map((r) => r.ar);
 
 function parseArgs(argv) {
   const o = {};

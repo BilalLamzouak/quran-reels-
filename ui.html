@@ -392,26 +392,7 @@
     </div>
 
     <label>القارئ</label>
-    <select id="reciter">
-      <option value="alafasy">مشاري راشد العفاسي</option>
-      <option value="dussary">ياسر الدوسري</option>
-      <option value="muaiqly">ماهر المعيقلي</option>
-      <option value="qatami">ناصر القطامي</option>
-      <option value="shuraym">سعود الشريم</option>
-      <option value="minshawi">محمد صديق المنشاوي</option>
-      <option value="abdulbasit">عبدالباسط عبدالصمد (مرتل)</option>
-      <option value="abdulbasit_mujawwad">عبدالباسط عبدالصمد (مجود)</option>
-      <option value="husary">محمود خليل الحصري</option>
-      <option value="sudais">عبدالرحمن السديس</option>
-      <option value="ghamdi">سعد الغامدي</option>
-      <option value="ajmi">أحمد العجمي</option>
-      <option value="shatri">أبو بكر الشاطري</option>
-      <option value="rifai">هاني الرفاعي</option>
-      <option value="fares">فارس عباد</option>
-      <option value="jaber">علي جابر</option>
-      <option value="ayyoub">محمد أيوب</option>
-      <option value="juhaynee">عبدالله عواد الجهني</option>
-    </select>
+    <select id="reciter"></select>
 
     <!-- مدة التلاوة والفيديو المتوقعة -->
     <div id="durationBar" class="surah-info-bar" style="margin-top:12px"></div>
@@ -433,12 +414,7 @@
     <div class="row">
       <div>
         <label>القالب اللوني (Theme)</label>
-        <select id="theme">
-          <option value="gold">👑 الملكي الذهبي (Royal Gold)</option>
-          <option value="emerald">🌿 الزمردي الإسلامي (Emerald Islamic)</option>
-          <option value="midnight">🌌 السماوي الليلي (Midnight Blue)</option>
-          <option value="minimal">⚪ البسيط الهادئ (Pure Minimalist)</option>
-        </select>
+        <select id="theme"></select>
       </div>
       <div>
         <label>موضع الآية على الشاشة (Safe Zone)</label>
@@ -492,6 +468,9 @@
     <label>الخلفية المرئية</label>
     <div class="radio">
       <label><input type="radio" name="sm" value="black" checked> سوداء هادئة</label>
+      <label><input type="radio" name="sm" value="stars"> نجوم</label>
+      <label><input type="radio" name="sm" value="aurora"> شفق متموّج</label>
+      <label><input type="radio" name="sm" value="geometric"> زخرفة هندسية</label>
       <label><input type="radio" name="sm" value="custom"> فيديو / صورة من جهازي</label>
       <label><input type="radio" name="sm" value="pexels"> لقطات سحابية Pexels</label>
     </div>
@@ -520,11 +499,7 @@
     <div class="row" style="margin-top:10px">
       <div>
         <label>ترجمة تحت الآيات</label>
-        <select id="tr">
-          <option value="none">بلا ترجمة</option>
-          <option value="en">English (الإنجليزية)</option>
-          <option value="fr">Français (الفرنسية)</option>
-        </select>
+        <select id="tr"><option value="none">بلا ترجمة</option></select>
       </div>
       <div>
         <label>جودة وسرعة التصدير</label>
@@ -534,6 +509,19 @@
         </select>
       </div>
     </div>
+  </div>
+
+  <div class="card">
+    <label style="margin-top:0">🎯 دقة تزامن الكلمات (عند غياب التوقيت الأصلي)</label>
+    <select id="align">
+      <option value="pauses">بحسب الوقفات في التلاوة (سريع)</option>
+      <option value="whisper">محاذاة آلية Whisper (تحتاج pip install stable-ts)</option>
+      <option value="none">تقديري فقط</option>
+    </select>
+    <button type="button" class="btn-secondary" id="liveBtn" style="margin-top:12px">👁️ معاينة حية قبل التصيير</button>
+    <span id="liveStatus" class="hint"></span>
+    <iframe id="livePlayer" class="hidden" title="معاينة حية" style="display:block; width:100%; max-width:340px; aspect-ratio:9/16; margin:12px auto 0; border:0; border-radius:12px"></iframe>
+    <div class="hint">القالب وموضع النص والتأثير والموجة تتغير في المعاينة فوراً. غيّرت الآيات أو القارئ أو الخلفية؟ اضغط المعاينة من جديد.</div>
   </div>
 
   <button id="go">اصنع الفيديو</button>
@@ -654,6 +642,13 @@ async function init() {
   } else {
     $('surah').classList.add('hidden'); $('surahNum').classList.remove('hidden');
   }
+  try {
+    const cat = await (await fetch('/api/catalog')).json();
+    const opt = (value, text) => new Option(text, value);
+    cat.reciters.forEach((r) => $('reciter').add(opt(r.key, r.ar)));
+    cat.translations.forEach((t) => $('tr').add(opt(t.key, t.label)));
+    Object.entries(cat.themes).forEach(([k, t]) => $('theme').add(opt(k, t.label)));
+  } catch (e) {}
   loadPreferences();
   hint();
   loadQuranPreview();
@@ -1029,8 +1024,7 @@ function copyCaption() {
   });
 }
 
-$('go').onclick = async () => {
-  savePreferences();
+function formBody() {
   const sm = document.querySelector('input[name=sm]:checked').value;
   const preset = $('preset').value;
   const isLong = document.querySelector('input[name=videoType]:checked').value === 'long';
@@ -1052,7 +1046,50 @@ $('go').onclick = async () => {
     textPosition: $('textPosition').value,
     ambient: $('ambient').value,
     basmalahMode: $('basmalahMode').value,
+    align: $('align').value,
   };
+  return body;
+}
+
+// ---------- المعاينة الحية ----------
+let liveTimer = null;
+function sendStyle() {
+  const frame = $('livePlayer');
+  if (frame.classList.contains('hidden') || !frame.contentWindow) return;
+  frame.contentWindow.postMessage({type: 'wameed-style', style: {
+    theme: $('theme').value, textEffect: $('textEffect').value, textPosition: $('textPosition').value,
+    showWaveform: $('waveform').checked, handle: $('handle').value.trim(), outroText: $('outro').value.trim(),
+  }}, location.origin);
+}
+window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'wameed-ready') sendStyle(); });
+['theme', 'textEffect', 'textPosition', 'waveform', 'handle', 'outro'].forEach((id) => $(id).addEventListener('input', sendStyle));
+
+$('liveBtn').onclick = async () => {
+  savePreferences();
+  const body = formBody();
+  $('liveBtn').disabled = true; $('liveStatus').textContent = '⏳ جارٍ التجهيز…';
+  const fail = (msg) => { $('liveStatus').textContent = '✖ ' + msg; $('liveBtn').disabled = false; };
+  const r = await fetch('/api/prepare', {method: 'POST', body: JSON.stringify(body)});
+  if (!r.ok) return fail((await r.json()).error || 'خطأ');
+  clearInterval(liveTimer);
+  liveTimer = setInterval(async () => {
+    const s = await (await fetch('/api/status')).json();
+    if (!s.done) return;
+    clearInterval(liveTimer);
+    if (s.code !== 0) return fail((s.log.match(/✖.*/g) || ['فشل التجهيز']).pop());
+    const frame = $('livePlayer');
+    frame.style.aspectRatio = body.isLong ? '16/9' : '9/16';
+    frame.style.maxWidth = body.isLong ? '640px' : '340px';
+    frame.classList.remove('hidden');
+    frame.src = '/player?t=' + Date.now();
+    $('liveStatus').textContent = ''; $('liveBtn').disabled = false;
+  }, 700);
+};
+
+$('go').onclick = async () => {
+  savePreferences();
+  const body = formBody();
+  const isLong = body.isLong;
   $('go').disabled = true; $('resCard').classList.add('hidden'); $('logCard').classList.remove('hidden');
   $('log').textContent = ''; $('state').textContent = '⏳ جارٍ تجهيز وتصيير الفيديو…'; $('state').className = '';
   const r = await fetch('/api/run', {method: 'POST', body: JSON.stringify(body)});

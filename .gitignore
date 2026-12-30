@@ -23,3 +23,9 @@ build_qur_batch.js
 # OS files
 .DS_Store
 Thumbs.db
+
+# Secrets and reports
+.youtube-token.json
+youtube-uploaded.json
+batch-report.json
+dist/

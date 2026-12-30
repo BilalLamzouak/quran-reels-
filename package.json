@@ -1,6 +1,6 @@
 {
   "name": "quran-reels",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Automated Quran recitation video generator (9:16 Reels/Shorts & 16:9 YouTube) built with Remotion & FFmpeg",
   "license": "MIT",
   "keywords": [
@@ -21,7 +21,10 @@
     "@fontsource/inter": "^5.0.0",
     "@remotion/bundler": "4.0.250",
     "@remotion/cli": "4.0.250",
+    "@remotion/media-utils": "4.0.250",
+    "@remotion/player": "4.0.250",
     "@remotion/renderer": "4.0.250",
+    "esbuild": "0.24.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "remotion": "4.0.250"
@@ -32,9 +35,61 @@
     "app": "electron .",
     "app:linux": "electron . --no-sandbox",
     "make": "node make.js",
-    "fetch": "node fetch-text.js"
+    "fetch": "node fetch-text.js",
+    "test": "node --test test/*.test.js",
+    "batch": "node batch.js",
+    "youtube": "node youtube.js",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
   },
   "devDependencies": {
-    "electron": "^33.2.0"
+    "electron": "^33.2.0",
+    "electron-builder": "25.1.8"
+  },
+  "author": "Bilal Lamzouak",
+  "homepage": "https://github.com/BilalLamzouak/quran-reels-",
+  "build": {
+    "appId": "io.github.bilallamzouak.wameed",
+    "productName": "Wameed",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**",
+      "lib/**",
+      "src/**",
+      "black-bg/**",
+      "*.js",
+      "ui.html",
+      "player.html",
+      "icon.png",
+      "README.md",
+      "align.py",
+      "jobs.example.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "AudioVideo",
+      "maintainer": "BilalLamzouak@users.noreply.github.com",
+      "icon": "build/icon.png"
+    },
+    "deb": {
+      "depends": [
+        "ffmpeg"
+      ]
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png"
+    }
   }
 }

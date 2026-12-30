@@ -9,37 +9,12 @@ const ROOT = __dirname;
 const PORT = parseInt(process.env.PORT || '3777', 10);
 const API = process.env.QURAN_API || 'https://api.quran.com/api/v4';
 const EVERYAYAH = process.env.EVERYAYAH_BASE || 'https://everyayah.com/data';
-const RECITERS = [
-  'alafasy', 'husary', 'sudais', 'minshawi', 'abdulbasit', 'shatri', 'rifai',
-  'dussary', 'shuraym', 'muaiqly', 'qatami', 'ghamdi', 'ajmi', 'fares', 'jaber', 'ayyoub', 'juhaynee', 'abdulbasit_mujawwad'
-];
-const RECITER_QIDS = {
-  alafasy: 7, husary: 6, sudais: 3, minshawi: 9, abdulbasit: 2,
-  shatri: 4, rifai: 5, dussary: 97, shuraym: 10, abdulbasit_mujawwad: 1,
-};
-const RECITER_FOLDERS = {
-  alafasy: 'Alafasy_128kbps',
-  husary: 'Husary_128kbps',
-  sudais: 'Abdurrahmaan_As-Sudais_192kbps',
-  minshawi: 'Minshawy_Murattal_128kbps',
-  abdulbasit: 'Abdul_Basit_Murattal_192kbps',
-  shatri: 'Abu_Bakr_Ash-Shaatree_128kbps',
-  rifai: 'Hani_Rifai_192kbps',
-  dussary: 'Yasser_Ad-Dussary_128kbps',
-  shuraym: 'Saood_ash-Shuraym_128kbps',
-  muaiqly: 'MaherAlMuaiqly128kbps',
-  qatami: 'Nasser_Alqatami_128kbps',
-  ghamdi: 'Ghamadi_40kbps',
-  ajmi: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',
-  fares: 'Fares_Abbad_64kbps',
-  jaber: 'Ali_Jaber_64kbps',
-  ayyoub: 'Muhammad_Ayyoub_128kbps',
-  juhaynee: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps',
-  abdulbasit_mujawwad: 'Abdul_Basit_Mujawwad_128kbps',
-};
-const TRANSLATIONS = ['none', 'en', 'fr'];
-
-const VIDEOS_ROOT = process.env.QURAN_VIDEOS_DIR || path.join(ROOT, 'out');
+const {RECITER_LIST, RECITER_KEYS, TRANSLATIONS: TR_IDS, TRANSLATION_LIST, BACKGROUNDS} = require('./lib/catalog');
+const {THEMES} = require('./lib/themes');
+const RECITER_QIDS = Object.fromEntries(RECITER_LIST.filter((r) => r.qid).map((r) => [r.key, r.qid]));
+const RECITER_FOLDERS = Object.fromEntries(RECITER_LIST.map((r) => [r.key, r.folder]));
+const HOME = process.env.WAMEED_HOME || ROOT;
+const VIDEOS_ROOT = process.env.QURAN_VIDEOS_DIR || path.join(HOME, 'out');
 
 let job = null; // {log, done, code, file, cover, seo, fullPath}
 let chaptersCache = null;
@@ -123,7 +98,7 @@ async function estimateDuration({surah, from, to, reciter, reciterId, basmalah})
   let recitationSeconds = null;
   let exact = false;
   try {
-    const dataRoot = path.join(ROOT, 'data');
+    const dataRoot = path.join(HOME, 'data');
     if (fs.existsSync(dataRoot)) {
       const prefix = `s${s}_${f}-${t}_${recKey}_`;
       const matchDir = fs.readdirSync(dataRoot).find((d) => d.startsWith(prefix));
@@ -204,7 +179,7 @@ async function preparePreviewAudio({surah, from, to, reciter, reciterId, basmala
   const basmalahMode = basmalah === 'audio' && s !== 9 && !(s === 1 && f === 1) ? 'audio' : 'none';
   const ambientMode = ['rain', 'sea', 'ocean', 'breeze'].includes(ambient) ? ambient : 'none';
 
-  const previewDir = path.join(ROOT, 'work', 'audio-preview');
+  const previewDir = path.join(HOME, 'work', 'audio-preview');
   fs.mkdirSync(previewDir, {recursive: true});
   const fileName = `prev_s${s}_${f}-${t}_${recKey}_${basmalahMode}_${ambientMode}.mp3`;
   const outFile = path.join(previewDir, fileName);
@@ -217,7 +192,7 @@ async function preparePreviewAudio({surah, from, to, reciter, reciterId, basmala
 
   // 1) استخدام البيانات المحملة محلياً إن وجدت
   if (!fs.existsSync(mainAudioFile)) {
-    const dataRoot = path.join(ROOT, 'data');
+    const dataRoot = path.join(HOME, 'data');
     if (fs.existsSync(dataRoot)) {
       const prefix = `s${s}_${f}-${t}_${recKey}_`;
       const matchDir = fs.readdirSync(dataRoot).find((d) => d.startsWith(prefix));
@@ -287,13 +262,23 @@ async function preparePreviewAudio({surah, from, to, reciter, reciterId, basmala
 
   // 3) دمج البسملة الصوتية إذا طُلبت
   let stagedFile = mainAudioFile;
-  if (basmalahMode === 'audio' && folder) {
-    const cacheDir = path.join(ROOT, 'cache', 'basmalah');
+  if (basmalahMode === 'audio' && (folder || rid)) {
+    const cacheDir = path.join(HOME, 'cache', 'basmalah');
     fs.mkdirSync(cacheDir, {recursive: true});
-    const basmalahFile = path.join(cacheDir, `${folder}.mp3`);
+    const basmalahFile = path.join(cacheDir, `${folder || `qurancom_${rid}`}.mp3`);
     if (!fs.existsSync(basmalahFile)) {
-      const res = await fetch(`${EVERYAYAH}/${folder}/001001.mp3`);
-      if (res.ok) fs.writeFileSync(basmalahFile, Buffer.from(await res.arrayBuffer()));
+      if (folder) {
+        const res = await fetch(`${EVERYAYAH}/${folder}/001001.mp3`);
+        if (res.ok) fs.writeFileSync(basmalahFile, Buffer.from(await res.arrayBuffer()));
+      } else {
+        const ts = await getChapterTimestamps(rid, 1);
+        const b = ts.find((x) => x.verse_key === '1:1');
+        const r = await fetch(`${API}/chapter_recitations/${rid}/1?segments=true`);
+        const url = r.ok && (await r.json()).audio_file.audio_url;
+        if (b && url) {
+          await runFfmpegAsync(['-y', '-v', 'error', '-ss', String(b.timestamp_from / 1000), '-t', String((b.timestamp_to - b.timestamp_from) / 1000), '-i', url, '-vn', '-c:a', 'libmp3lame', '-q:a', '2', basmalahFile]);
+        }
+      }
     }
     if (fs.existsSync(basmalahFile)) {
       const withBasmalah = path.join(previewDir, `wb_s${s}_${f}-${t}_${recKey}.mp3`);
@@ -343,37 +328,41 @@ async function reciters() {
   return recitersCache;
 }
 
-function startJob(p) {
+function buildArgs(p) {
   const surah = parseInt(p.surah, 10), from = parseInt(p.from, 10), to = parseInt(p.to || p.from, 10);
   if (!(surah >= 1 && surah <= 114) || !(from >= 1) || !(to >= from)) throw new Error('أرقام السورة/الآيات غير صحيحة');
   const rid = /^\d+$/.test(String(p.reciterId || '')) ? parseInt(p.reciterId, 10) : null;
-  const reciter = rid ? `r${rid}` : RECITERS.includes(p.reciter) ? p.reciter : 'alafasy';
-  const tr = TRANSLATIONS.includes(p.translation) ? p.translation : 'none';
-  const args = ['make.js', '--surah', String(surah), '--from', String(from), '--to', String(to)];
+  const reciter = rid ? `r${rid}` : RECITER_KEYS.includes(p.reciter) ? p.reciter : 'alafasy';
+  const tr = Object.prototype.hasOwnProperty.call(TR_IDS, p.translation) ? p.translation : 'none';
+  const args = [path.join(ROOT, 'make.js'), '--surah', String(surah), '--from', String(from), '--to', String(to)];
   if (rid) args.push('--reciter-id', String(rid)); else args.push('--reciter', reciter);
   if (p.handle) args.push('--handle', String(p.handle));
   if (p.outroText) args.push('--outro-text', String(p.outroText));
   if (tr !== 'none') args.push('--translation', tr);
   if (p.sceneMode === 'custom' && p.customBg) args.push('--scenes', String(p.customBg));
   else if (p.sceneMode === 'pexels' && p.scenes) args.push('--scenes', String(p.scenes));
-  else args.push('--scenes', 'black-bg');
+  else args.push('--scenes', BACKGROUNDS.some((b) => b.key === p.sceneMode) ? p.sceneMode : 'black');
   if (p.waveform === false) args.push('--no-waveform');
   if (p.textEffect) args.push('--text-effect', String(p.textEffect));
   if (p.theme) args.push('--theme', String(p.theme));
   if (p.textPosition) args.push('--text-pos', String(p.textPosition));
   if (p.ambient && p.ambient !== 'none') args.push('--ambient', String(p.ambient));
-  if (p.basmalahMode && p.basmalahMode !== 'none') {
-    args.push('--basmalah', p.basmalahMode);
-  } else if (p.showBasmalah) {
-    args.push('--basmalah', 'audio');
-  }
+  if (p.align) args.push('--align', String(p.align));
+  if (p.basmalahMode && p.basmalahMode !== 'none') args.push('--basmalah', p.basmalahMode);
+  else if (p.showBasmalah) args.push('--basmalah', 'audio');
   if (p.isLong || p.long) args.push('--long');
   if (p.preset === '720p' || p.preview) args.push('--preview');
+  return args;
+}
+
+function startJob(p, extra = []) {
+  const args = [...buildArgs(p), ...extra];
   const env = {...process.env, ELECTRON_RUN_AS_NODE: '1'};
   if (p.sceneMode === 'pexels' && p.pexelsKey) env.PEXELS_API_KEY = String(p.pexelsKey).trim();
   const subFolder = (p.isLong || p.long) ? 'long' : 'reels';
-  job = {log: '', done: false, code: null, subFolder, isLong: !!(p.isLong || p.long)};
-  const child = spawn(process.execPath, args, {cwd: ROOT, env});
+  fs.mkdirSync(HOME, {recursive: true});
+  job = {log: '', done: false, code: null, dry: extra.includes('--dry'), subFolder, isLong: !!(p.isLong || p.long)};
+  const child = spawn(process.execPath, args, {cwd: HOME, env});
   const add = (d) => { job.log += d.toString(); };
   child.stdout.on('data', add);
   child.stderr.on('data', add);
@@ -388,7 +377,7 @@ function findFileInDirs(filename) {
     path.join(VIDEOS_ROOT, 'covers'),
     path.join(VIDEOS_ROOT, 'seo'),
     VIDEOS_ROOT,
-    path.join(ROOT, 'out'),
+    path.join(HOME, 'out'),
   ];
   for (const d of dirs) {
     const target = path.join(d, filename);
@@ -405,6 +394,9 @@ function serveFileWithRange(req, res, f) {
   else if (f.endsWith('.mp3')) type = 'audio/mpeg';
   else if (f.endsWith('.jpg') || f.endsWith('.jpeg')) type = 'image/jpeg';
   else if (f.endsWith('.png')) type = 'image/png';
+  else if (f.endsWith('.woff2')) type = 'font/woff2';
+  else if (f.endsWith('.webp')) type = 'image/webp';
+  else if (f.endsWith('.webm')) type = 'video/webm';
   else if (f.endsWith('.json')) type = 'application/json; charset=utf-8';
   else if (f.endsWith('.txt')) type = 'text/plain; charset=utf-8';
 
@@ -423,7 +415,32 @@ function serveOut(req, res, name) {
   serveFileWithRange(req, res, findFileInDirs(path.basename(name)));
 }
 
+// الخادم محلي: نرفض أي طلب قادم من موقع آخر (CSRF / DNS rebinding)
+function isLocalRequest(req) {
+  const port = server.address().port;
+  const host = req.headers.host;
+  if (host !== `localhost:${port}` && host !== `127.0.0.1:${port}`) return false;
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${host}`) return false;
+  const site = req.headers['sec-fetch-site'];
+  return !(req.url.startsWith('/api/') && (site === 'cross-site' || site === 'same-site'));
+}
+
+// حزمة المشغّل الحي تُبنى مرة واحدة عند أول طلب
+let playerCache = null;
+async function playerBundle() {
+  if (!playerCache) {
+    const r = await require('esbuild').build({
+      entryPoints: [path.join(ROOT, 'src', 'player.jsx')], bundle: true, write: false, minify: true,
+      format: 'iife', jsx: 'automatic', define: {'process.env.NODE_ENV': '"production"'},
+    });
+    playerCache = Buffer.from(r.outputFiles[0].contents);
+  }
+  return playerCache;
+}
+
 const server = http.createServer(async (req, res) => {
+  if (!isLocalRequest(req)) return send(res, 403, {error: 'forbidden'});
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname === '/') return send(res, 200, fs.readFileSync(path.join(ROOT, 'ui.html')), 'text/html; charset=utf-8');
@@ -447,7 +464,7 @@ const server = http.createServer(async (req, res) => {
           surah: url.searchParams.get('surah'),
           from: url.searchParams.get('from'),
           to: url.searchParams.get('to'),
-          reciter: url.searchParams.get('reciter') || 'alafasy',
+          reciter: url.searchParams.get('reciter') || (url.searchParams.get('reciterId') ? '' : 'alafasy'),
           reciterId: url.searchParams.get('reciterId') || '',
           basmalah: url.searchParams.get('basmalah') || 'none',
         });
@@ -462,7 +479,7 @@ const server = http.createServer(async (req, res) => {
           surah: url.searchParams.get('surah'),
           from: url.searchParams.get('from'),
           to: url.searchParams.get('to'),
-          reciter: url.searchParams.get('reciter') || 'alafasy',
+          reciter: url.searchParams.get('reciter') || (url.searchParams.get('reciterId') ? '' : 'alafasy'),
           reciterId: url.searchParams.get('reciterId') || '',
           basmalah: url.searchParams.get('basmalah') || 'none',
           ambient: url.searchParams.get('ambient') || 'none',
@@ -473,7 +490,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (url.pathname.startsWith('/preview-audio/')) {
-      const f = path.join(ROOT, 'work', 'audio-preview', path.basename(decodeURIComponent(url.pathname.slice(15))));
+      const f = path.join(HOME, 'work', 'audio-preview', path.basename(decodeURIComponent(url.pathname.slice(15))));
       return serveFileWithRange(req, res, f);
     }
     if (url.pathname === '/api/reciters') {
@@ -506,7 +523,7 @@ const server = http.createServer(async (req, res) => {
       const buf = Buffer.concat(chunks);
       const origName = decodeURIComponent(req.headers['x-file-name'] || 'bg.mp4');
       const ext = path.extname(origName) || '.mp4';
-      const bgDir = path.join(ROOT, 'work', 'custom-bg');
+      const bgDir = path.join(HOME, 'work', 'custom-bg');
       fs.mkdirSync(bgDir, {recursive: true});
       const dest = path.join(bgDir, `bg_${Date.now()}${ext}`);
       fs.writeFileSync(dest, buf);
@@ -518,6 +535,26 @@ const server = http.createServer(async (req, res) => {
       for await (const c of req) body += c;
       startJob(JSON.parse(body || '{}'));
       return send(res, 200, {ok: true});
+    }
+    if (url.pathname === '/api/catalog') {
+      return send(res, 200, {reciters: RECITER_LIST, translations: TRANSLATION_LIST, themes: THEMES, backgrounds: BACKGROUNDS});
+    }
+    if (url.pathname === '/api/prepare' && req.method === 'POST') {
+      if (job && !job.done) return send(res, 409, {error: 'يوجد فيديو قيد الإنشاء الآن'});
+      let body = '';
+      for await (const c of req) body += c;
+      startJob(JSON.parse(body || '{}'), ['--dry', '--work-id', 'live-preview']);
+      return send(res, 200, {ok: true});
+    }
+    if (url.pathname === '/player') return send(res, 200, fs.readFileSync(path.join(ROOT, 'player.html')), 'text/html; charset=utf-8');
+    if (url.pathname === '/player.js') return send(res, 200, await playerBundle(), 'text/javascript; charset=utf-8');
+    if (url.pathname.startsWith('/preview-work/')) {
+      const base = path.join(HOME, 'work', 'live-preview');
+      const rel = decodeURIComponent(url.pathname.slice('/preview-work/'.length));
+      const root = rel === 'props.json' ? base : path.join(base, 'public');
+      const f = path.resolve(root, rel);
+      if (!f.startsWith(root + path.sep)) return send(res, 404, 'not found', 'text/plain');
+      return serveFileWithRange(req, res, f);
     }
     if (url.pathname === '/api/status') {
       if (!job) return send(res, 200, {idle: true});
@@ -546,6 +583,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
       return send(res, 200, {
+        dry: job.dry,
         log: job.log,
         done: job.done,
         code: job.code,

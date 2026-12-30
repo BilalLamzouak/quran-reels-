@@ -8,60 +8,22 @@
 const fs = require('fs');
 const path = require('path');
 const {spawnSync} = require('child_process');
+const crypto = require('crypto');
+const os = require('os');
 
 const API = process.env.QURAN_API || 'https://api.quran.com/api/v4';
 const EVERYAYAH = process.env.EVERYAYAH_BASE || 'https://everyayah.com/data';
 const PEXELS = process.env.PEXELS_BASE || 'https://api.pexels.com';
 const ROOT = __dirname;
 
-// qid = رقم القارئ في Quran.com (تأكد بـ --list-reciters)، folder = مجلد EveryAyah
-const RECITERS = {
-  alafasy: {qid: 7, folder: 'Alafasy_128kbps'},
-  husary: {qid: 6, folder: 'Husary_128kbps'},
-  sudais: {qid: 3, folder: 'Abdurrahmaan_As-Sudais_192kbps'},
-  minshawi: {qid: 9, folder: 'Minshawy_Murattal_128kbps'},
-  abdulbasit: {qid: 2, folder: 'Abdul_Basit_Murattal_192kbps'},
-  shatri: {qid: 4, folder: 'Abu_Bakr_Ash-Shaatree_128kbps'},
-  rifai: {qid: 5, folder: 'Hani_Rifai_192kbps'},
-  dussary: {qid: 97, folder: 'Yasser_Ad-Dussary_128kbps'},
-  shuraym: {qid: 10, folder: 'Saood_ash-Shuraym_128kbps'},
-  muaiqly: {qid: null, folder: 'MaherAlMuaiqly128kbps'},
-  qatami: {qid: null, folder: 'Nasser_Alqatami_128kbps'},
-  ghamdi: {qid: null, folder: 'Ghamadi_40kbps'},
-  ajmi: {qid: null, folder: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'},
-  fares: {qid: null, folder: 'Fares_Abbad_64kbps'},
-  jaber: {qid: null, folder: 'Ali_Jaber_64kbps'},
-  ayyoub: {qid: null, folder: 'Muhammad_Ayyoub_128kbps'},
-  juhaynee: {qid: null, folder: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps'},
-  abdulbasit_mujawwad: {qid: 1, folder: 'Abdul_Basit_Mujawwad_128kbps'},
-};
-// أسماء القرّاء بالعربية للـ SEO
-const RECITERS_AR = {
-  alafasy: 'مشاري راشد العفاسي',
-  husary: 'محمود خليل الحصري',
-  sudais: 'عبد الرحمن السديس',
-  minshawi: 'محمد صديق المنشاوي',
-  abdulbasit: 'عبد الباسط عبد الصمد (مرتّل)',
-  shatri: 'أبو بكر الشاطري',
-  rifai: 'هاني الرفاعي',
-  dussary: 'ياسر الدوسري',
-  shuraym: 'سعود الشريم',
-  muaiqly: 'ماهر المعيقلي',
-  qatami: 'ناصر القطامي',
-  ghamdi: 'سعد الغامدي',
-  ajmi: 'أحمد العجمي',
-  fares: 'فارس عباد',
-  jaber: 'علي جابر',
-  ayyoub: 'محمد أيوب',
-  juhaynee: 'عبدالله الجهيني',
-  abdulbasit_mujawwad: 'عبد الباسط عبد الصمد (مجوّد)',
-};
+const {RECITERS, RECITER_KEYS, TRANSLATIONS, BACKGROUNDS} = require('./lib/catalog');
+const {THEMES} = require('./lib/themes');
+const {letters, alignByPauses, alignByWhisper} = require('./lib/align');
 
-// أرقام الترجمات في Quran.com (يمكن تمرير أي رقم آخر)
-const TRANSLATIONS = {en: 131, fr: 136, none: null};
-
+// مجلد البيانات القابل للكتابة (يختلف عن مجلد البرنامج في التطبيق المثبّت)
+const HOME = process.env.WAMEED_HOME || ROOT;
 // مجلد الإخراج الرئيسي (يمكن تغييره بمتغير البيئة QURAN_VIDEOS_DIR أو --outdir)
-const VIDEOS_ROOT = process.env.QURAN_VIDEOS_DIR || path.join(ROOT, 'out');
+const VIDEOS_ROOT = process.env.QURAN_VIDEOS_DIR || path.join(HOME, 'out');
 function parseArgs(argv) {
   const o = {};
   for (let i = 0; i < argv.length; i++) {
@@ -143,8 +105,6 @@ async function getVerses(surah, from, to, translationId) {
 }
 
 // ---------- الصوت والتوقيت ----------
-const letters = (s) => s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿ]/g, '').length + 1;
-
 // توزيع زمن الآية على كلماتها بالتناسب مع طولها (تقريبي)
 function proportionalWords(words, dur) {
   const w = words.map((x) => letters(x.text));
@@ -189,6 +149,7 @@ async function audioFromQuranCom(verses, surah, reciterId, workDir) {
       if (s && s[1] > s[0]) { exact++; return {text: w.text, start: s[0], end: s[1]}; }
       return {text: w.text, start: v.start + prop[k].start, end: v.start + prop[k].end};
     });
+    v.approx = exact < v.words.length;
     if (exact < v.words.length) warn(`الآية ${v.key}: ${v.words.length - exact} كلمة بتوقيت تقريبي`);
   });
   return {audio: audioOut, duration: (endMs - base) / 1000};
@@ -214,7 +175,7 @@ async function audioFromEveryAyah(verses, surah, folder, workDir) {
     filters.push(`[${inputs.length / 2 - 1}:a]aformat=sample_rates=44100:channel_layouts=mono[a${i}]`);
     labels.push(`[a${i}]`);
     const v = verses[i];
-    v.start = t; v.end = t + d;
+    v.start = t; v.end = t + d; v.approx = true;
     const prop = proportionalWords(v.words, d);
     v.words = v.words.map((w, k) => ({text: w.text, start: t + prop[k].start, end: t + prop[k].end}));
     t += d;
@@ -236,7 +197,7 @@ const IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
 
 async function pexelsVideo(query, cacheDir) {
   const key = process.env.PEXELS_API_KEY;
-  const dest = path.join(cacheDir, `${slug(query)}.mp4`);
+  const dest = path.join(cacheDir, `${slug(query) || 'q'}-${crypto.createHash('sha1').update(query).digest('hex').slice(0, 8)}.mp4`);
   if (fs.existsSync(dest)) return dest;
   const j = await getJSON(`${PEXELS}/videos/search?query=${encodeURIComponent(query)}&orientation=portrait&size=medium&per_page=8`, {headers: {Authorization: key}});
   for (const vid of j.videos || []) {
@@ -253,6 +214,10 @@ async function pexelsVideo(query, cacheDir) {
 async function resolveScenes(opt, verses) {
   const spec = opt.scenes;
   if (!spec || spec === true) return verses.map(() => null);
+  if (spec === 'black-bg' || BACKGROUNDS.some((b) => b.key === spec)) {
+    const style = spec === 'black-bg' ? 'black' : spec;
+    return verses.map(() => ({style}));
+  }
   if (fs.existsSync(spec)) {
     const st = fs.statSync(spec);
     if (st.isFile()) return verses.map(() => spec);
@@ -267,7 +232,7 @@ async function resolveScenes(opt, verses) {
     warn('لم يُضبط PEXELS_API_KEY، سأستخدم خلفية النجوم المولّدة. (مفتاح مجاني من pexels.com/api)');
     return verses.map(() => null);
   }
-  const cache = path.join(ROOT, 'cache', 'pexels');
+  const cache = path.join(HOME, 'cache', 'pexels');
   const res = [];
   for (let i = 0; i < verses.length; i++) {
     try { res.push(await pexelsVideo(queries[i % queries.length], cache)); }
@@ -278,6 +243,7 @@ async function resolveScenes(opt, verses) {
 
 function prepareScene(src, i, dur, publicDir, isLong = false) {
   if (!src) return null;
+  if (src.style) return {type: 'generated', style: src.style};
   const scaleFilter = isLong
     ? 'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,format=yuv420p'
     : 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p';
@@ -293,13 +259,23 @@ function prepareScene(src, i, dur, publicDir, isLong = false) {
   return {type: 'image', file: name};
 }
 
-async function attachBasmalahAudio(verses, audio, folder, workDir) {
-  const cacheDir = path.join(ROOT, 'cache', 'basmalah');
+// قرّاء Quran.com الذين لا مجلد لهم في EveryAyah: نقص البسملة (1:1) من تلاوتهم للفاتحة
+async function basmalahFromQuranCom(reciterId, dest) {
+  const j = await getJSON(`${API}/chapter_recitations/${reciterId}/1?segments=true`);
+  const af = j.audio_file;
+  const t = af && af.timestamps && af.timestamps.find((x) => x.verse_key === '1:1');
+  if (!t || !af.audio_url) throw new Error('لا يتوفر توقيت البسملة لهذا القارئ، استخدم --basmalah text');
+  run('ffmpeg', ['-y', '-v', 'error', '-ss', String(t.timestamp_from / 1000), '-t', String((t.timestamp_to - t.timestamp_from) / 1000), '-i', af.audio_url, '-vn', '-c:a', 'libmp3lame', '-q:a', '2', dest]);
+}
+
+async function attachBasmalahAudio(verses, audio, folder, reciterId, workDir) {
+  const cacheDir = path.join(HOME, 'cache', 'basmalah');
   fs.mkdirSync(cacheDir, {recursive: true});
-  const basmalahFile = path.join(cacheDir, `${folder}.mp3`);
+  const basmalahFile = path.join(cacheDir, `${folder || `qurancom_${reciterId}`}.mp3`);
   if (!fs.existsSync(basmalahFile)) {
-    log(`تنزيل صوت البسملة للقارئ من EveryAyah…`);
-    await download(`${EVERYAYAH}/${folder}/001001.mp3`, basmalahFile);
+    log('تنزيل صوت البسملة للقارئ…');
+    if (folder) await download(`${EVERYAYAH}/${folder}/001001.mp3`, basmalahFile);
+    else await basmalahFromQuranCom(reciterId, basmalahFile);
   }
   const basmalahDur = probeDuration(basmalahFile);
   const GAP = 0.4;
@@ -439,14 +415,10 @@ async function main() {
     console.error('أو بالآيات المختارة: node make.js --curated kursi [--reciter dussary]');
     process.exit(1);
   }
-  const NUM_RECITERS = [
-    'alafasy', 'husary', 'sudais', 'minshawi', 'abdulbasit', 'shatri', 'rifai',
-    'dussary', 'shuraym', 'muaiqly', 'qatami', 'ghamdi', 'ajmi', 'fares', 'jaber', 'ayyoub', 'juhaynee', 'abdulbasit_mujawwad'
-  ];
   let reciterKey = String(o.reciter || 'alafasy').toLowerCase();
   if (/^\d+$/.test(reciterKey)) {
-    reciterKey = NUM_RECITERS[parseInt(reciterKey, 10) - 1];
-    if (!reciterKey) throw new Error(`رقم القارئ من 1 إلى ${NUM_RECITERS.length}`);
+    reciterKey = RECITER_KEYS[parseInt(reciterKey, 10) - 1];
+    if (!reciterKey) throw new Error(`رقم القارئ من 1 إلى ${RECITER_KEYS.length}`);
   }
   if (o['reciter-id'] && !o.reciter) reciterKey = `r${parseInt(o['reciter-id'], 10)}`;
   const rec = RECITERS[reciterKey] || {};
@@ -455,19 +427,20 @@ async function main() {
   if (!reciterId && !folder) throw new Error(`قارئ غير معروف: ${reciterKey}. جرّب --list-reciters أو --reciter-id`);
   const trKey = String(o.translation || 'none');
   const translationId = /^\d+$/.test(trKey) ? parseInt(trKey, 10) : TRANSLATIONS[trKey];
-  if (translationId === undefined) throw new Error('--translation: en | fr | none | رقم ترجمة');
+  if (translationId === undefined) throw new Error(`--translation: ${Object.keys(TRANSLATIONS).join(' | ')} | رقم ترجمة`);
 
   // هل هو وضع الفيديو الطويل (16:9 لـ YouTube) ؟
   const isLong = o.long === true || o['aspect-ratio'] === '16:9';
   const aspectRatio = isLong ? '16:9' : '9:16';
-  const reciterAR = RECITERS_AR[reciterKey] || reciterKey;
+  const reciterAR = rec.ar || reciterKey;
 
   // تاريخ اليوم للتسمية
   const today = new Date();
   const dateStr = `${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}`;
 
   const name = `s${surah}_${from}-${to}_${reciterKey}_${dateStr}`;
-  const workDir = path.join(ROOT, 'work', `s${surah}_${from}-${to}_${reciterKey}`);
+  const workId = typeof o['work-id'] === 'string' ? o['work-id'].replace(/[^\w-]/g, '') : `s${surah}_${from}-${to}_${reciterKey}`;
+  const workDir = path.join(HOME, 'work', workId);
   const publicDir = path.join(workDir, 'public');
   fs.rmSync(workDir, {recursive: true, force: true});
   fs.mkdirSync(path.join(publicDir, 'fonts'), {recursive: true});
@@ -486,11 +459,13 @@ async function main() {
     'amiri-quran.woff2': '@fontsource/amiri-quran/files/amiri-quran-arabic-400-normal.woff2',
     'inter-400.woff2': '@fontsource/inter/files/inter-latin-400-normal.woff2',
     'inter-600.woff2': '@fontsource/inter/files/inter-latin-600-normal.woff2',
+    'inter-ext.woff2': '@fontsource/inter/files/inter-latin-ext-400-normal.woff2',
+    'inter-cyrillic.woff2': '@fontsource/inter/files/inter-cyrillic-400-normal.woff2',
   };
-  for (const [dst, src] of Object.entries(fonts)) fs.copyFileSync(path.join(ROOT, 'node_modules', src), path.join(publicDir, 'fonts', dst));
+  for (const [dst, src] of Object.entries(fonts)) fs.copyFileSync(require.resolve(src), path.join(publicDir, 'fonts', dst));
 
   // بيانات محمّلة مسبقاً (نص + صوت + توقيت) تُستعمل مباشرة دون إعادة تنزيل
-  const dataDir = path.join(ROOT, 'data', `${name}_${trKey}`);
+  const dataDir = path.join(HOME, 'data', `${name}_${trKey}`);
   const dataJson = path.join(dataDir, 'data.json');
   const dataAudio = path.join(dataDir, 'audio.mp3');
   let chapter, verses, audio;
@@ -524,6 +499,14 @@ async function main() {
     log(`حُفظت البيانات في ${dataDir}`);
   }
 
+  // توقيت الكلمات: pauses (افتراضي) | whisper | none
+  const align = String(o.align || 'pauses');
+  if (align === 'whisper') {
+    try { alignByWhisper(verses, audio.audio, workDir); }
+    catch (e) { warn(`المحاذاة الآلية فشلت (${e.message}) — أستعمل الوقفات`); }
+  }
+  if (align !== 'none') alignByPauses(verses, audio.audio);
+
   // خيارات البسملة: audio (صوت وكتابة) | text (كتابة فقط) | none (بدون)
   let basmalahMode = 'none';
   if (o['basmalah-audio'] || o.basmalah === 'audio') basmalahMode = 'audio';
@@ -541,7 +524,7 @@ async function main() {
   }
 
   if (basmalahMode === 'audio') {
-    audio = await attachBasmalahAudio(verses, audio, folder, workDir);
+    audio = await attachBasmalahAudio(verses, audio, folder, reciterId, workDir);
   }
 
   applyAmbient(audio.audio, o.ambient, audio.duration, path.join(publicDir, 'audio.mp3'));
@@ -574,7 +557,8 @@ async function main() {
     showTranslation: !!translationId,
     showWaveform: o.waveform !== 'false' && o['no-waveform'] !== true,
     textEffect: o['text-effect'] || 'glow',
-    theme: o.theme || 'gold',
+    theme: THEMES[o.theme] ? o.theme : 'gold',
+    translationLang: trKey,
     textPosition: o['text-pos'] || o['text-position'] || 'center',
     showBasmalah: basmalahMode === 'text',
     aspectRatio,
@@ -591,7 +575,7 @@ async function main() {
   const {renderMedia, selectComposition} = require('@remotion/renderer');
   const browserExecutable = o.browser || process.env.BROWSER_EXECUTABLE || undefined;
   log('تجميع المشروع…');
-  const serveUrl = await bundle({entryPoint: path.join(ROOT, 'src', 'index.jsx'), publicDir});
+  const serveUrl = await bundle({entryPoint: path.join(ROOT, 'src', 'index.jsx'), publicDir, enableCaching: HOME === ROOT});
   const composition = await selectComposition({serveUrl, id: 'QuranReel', inputProps: props, browserExecutable});
   const outFile = o.out && o.out !== true ? path.resolve(o.out) : path.join(outDir, `${name}.mp4`);
   let last = -1;
@@ -599,7 +583,7 @@ async function main() {
     composition, serveUrl, inputProps: props, codec: 'h264', outputLocation: outFile,
     crf: o.crf ? parseInt(o.crf, 10) : 18,
     scale: o.preview ? 0.5 : 1,
-    concurrency: 4,
+    concurrency: Math.min(4, os.cpus().length),
     chromiumOptions: {
       enableMultiProcessOnLinux: true,
     },

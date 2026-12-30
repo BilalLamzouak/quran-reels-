@@ -13,13 +13,10 @@ import {
   continueRender,
   random,
 } from 'remotion';
-
-const THEMES = {
-  gold: {primary: '#e8c872', secondary: '#f6f1e3', bg: '#04060c', glow: 'rgba(232, 200, 114, 0.95)'},
-  emerald: {primary: '#5cdbb5', secondary: '#f0fbf7', bg: '#02140e', glow: 'rgba(92, 219, 181, 0.95)'},
-  midnight: {primary: '#7ad1f5', secondary: '#f0f7ff', bg: '#030c1e', glow: 'rgba(122, 209, 245, 0.95)'},
-  minimal: {primary: '#ffffff', secondary: '#e6e6e6', bg: '#000000', glow: 'rgba(255, 255, 255, 0.9)'},
-};
+import {useAudioData, visualizeAudio} from '@remotion/media-utils';
+import {THEMES} from '../lib/themes';
+import {pagesOf} from '../lib/split';
+import {GeneratedBg} from './backgrounds';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'};
 
@@ -35,6 +32,8 @@ const useFonts = () => {
       load('QuranFont', 'fonts/amiri-quran.woff2', '400'),
       load('UI', 'fonts/inter-400.woff2', '400'),
       load('UI', 'fonts/inter-600.woff2', '600'),
+      load('UIExt', 'fonts/inter-ext.woff2', '400'),
+      load('UICyr', 'fonts/inter-cyrillic.woff2', '400'),
     ])
       .then((fonts) => {
         fonts.forEach((f) => document.fonts.add(f));
@@ -47,49 +46,7 @@ const useFonts = () => {
   }, [handle]);
 };
 
-const PALETTES = [
-  ['#050816', '#10214a'],
-  ['#07110f', '#0f3b3a'],
-  ['#120a14', '#3a1f4d'],
-  ['#0d0a06', '#4a3414'],
-  ['#060b12', '#173d5a'],
-];
-
-// خلفية احتياطية مولَّدة بالكود (نجوم متلألئة) عند غياب لقطات
-const Starfield = ({seed, index}) => {
-  const frame = useCurrentFrame();
-  const {width, height} = useVideoConfig();
-  const [c1, c2] = PALETTES[index % PALETTES.length];
-  const stars = React.useMemo(
-    () =>
-      Array.from({length: 120}, (_, i) => ({
-        x: random(`${seed}x${i}`) * width,
-        y: random(`${seed}y${i}`) * height,
-        r: 0.8 + random(`${seed}r${i}`) * 2.4,
-        ph: random(`${seed}p${i}`) * Math.PI * 2,
-      })),
-    [seed, width, height],
-  );
-  const drift = frame * 0.12;
-  return (
-    <AbsoluteFill style={{background: `radial-gradient(120% 90% at 50% 80%, ${c2}, ${c1} 70%)`}}>
-      <svg width={width} height={height} style={{position: 'absolute'}}>
-        {stars.map((s, i) => (
-          <circle
-            key={i}
-            cx={s.x}
-            cy={(s.y + drift * (0.4 + s.r * 0.3)) % height}
-            r={s.r}
-            fill="#fff"
-            opacity={0.35 + 0.65 * Math.abs(Math.sin(frame / 22 + s.ph))}
-          />
-        ))}
-      </svg>
-    </AbsoluteFill>
-  );
-};
-
-const SceneBg = ({verse, index}) => {
+const SceneBg = ({verse, index, theme}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const fade = index === 0 ? 1 : interpolate(frame, [0, 0.6 * fps], [0, 1], clamp);
@@ -106,7 +63,7 @@ const SceneBg = ({verse, index}) => {
       />
     );
   } else {
-    inner = <Starfield seed={`v${index}`} index={index} />;
+    inner = <GeneratedBg style={s ? s.style : 'stars'} seed={`v${index}`} index={index} theme={THEMES[theme] || THEMES.gold} />;
   }
   return <AbsoluteFill style={{opacity: fade}}>{inner}</AbsoluteFill>;
 };
@@ -114,19 +71,26 @@ const SceneBg = ({verse, index}) => {
 const arabicSize = (n) => (n <= 10 ? 104 : n <= 18 ? 88 : n <= 30 ? 70 : n <= 50 ? 56 : 46);
 
 // موجة صوتية متفاعلة
-const AudioWaveform = ({t, isSpeaking, outroOpacity, theme = 'gold', isLandscape = false}) => {
-  if (outroOpacity >= 0.85) return null;
+const AudioWaveform = ({audioSrc, intro, outroOpacity, theme = 'gold', isLandscape = false}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const audioData = useAudioData(staticFile(audioSrc));
+  if (!audioData || outroOpacity >= 0.85) return null;
   const th = THEMES[theme] || THEMES.gold;
   const BAR_COUNT = isLandscape ? 44 : 32;
-  const bars = [];
-  for (let i = 0; i < BAR_COUNT; i++) {
-    const baseWave = Math.sin(t * 9 + i * 0.45) * 0.5 + 0.5;
-    const secondWave = Math.cos(t * 14 - i * 0.35) * 0.5 + 0.5;
-    const thirdWave = Math.sin(t * 6 + i * 0.8) * 0.5 + 0.5;
-    const combined = baseWave * 0.5 + secondWave * 0.3 + thirdWave * 0.2;
-    const height = isSpeaking ? 10 + combined * 56 : 5 + Math.sin(t * 2.5 + i * 0.3) * 4;
-    bars.push(height);
-  }
+  // طيف التلاوة الفعلي في هذا الإطار (الترددات المنخفضة حيث يقع الصوت البشري)
+  const spectrum = visualizeAudio({
+    fps,
+    frame: frame - Math.round(intro * fps),
+    audioData,
+    numberOfSamples: 128,
+    smoothing: true,
+  });
+  const half = BAR_COUNT / 2;
+  const bars = Array.from({length: BAR_COUNT}, (_, i) => {
+    const bin = i < half ? half - 1 - i : i - half; // متناظرة حول المنتصف
+    return 5 + Math.min(1, Math.sqrt(spectrum[bin]) * 2.2) * 61;
+  });
   return (
     <div
       style={{
@@ -149,7 +113,7 @@ const AudioWaveform = ({t, isSpeaking, outroOpacity, theme = 'gold', isLandscape
             height: h,
             borderRadius: 3,
             background: `linear-gradient(180deg, ${th.primary} 0%, rgba(246, 241, 227, 0.35) 100%)`,
-            boxShadow: isSpeaking && h > 34 ? `0 0 10px ${th.glow}` : 'none',
+            boxShadow: h > 34 ? `0 0 10px ${th.glow}` : 'none',
           }}
         />
       ))}
@@ -160,16 +124,21 @@ const AudioWaveform = ({t, isSpeaking, outroOpacity, theme = 'gold', isLandscape
 const VerseText = ({
   verse, t, intro, showTranslation, textEffect = 'glow',
   textPosition = 'center', theme = 'gold', showBasmalah = false, isFirstVerse = false,
-  isLandscape = false,
+  isLandscape = false, translationLang = 'en',
 }) => {
   const {fps} = useVideoConfig();
   const th = THEMES[theme] || THEMES.gold;
-  const showFrom = intro + verse.start - 0.35;
-  const showTo = intro + verse.end + 0.45;
-  if (t < showFrom - 0.01 || t > showTo + 0.01) return null;
-  const opacity = interpolate(t, [showFrom, showFrom + 0.35, showTo - 0.35, showTo], [0, 1, 1, 0], clamp);
   const at = t - intro; // زمن نسبي للصوت
-  const rawSize = arabicSize(verse.words.length);
+  // الآية الطويلة تُعرض على صفحات متتالية
+  const pages = pagesOf(verse, isLandscape ? 20 : 22);
+  let p = 0;
+  while (p < pages.length - 1 && at >= pages[p + 1].start - 0.15) p++;
+  const page = pages[p];
+  const showFrom = intro + page.start - (p === 0 ? 0.35 : 0.15);
+  const showTo = intro + page.end + (p === pages.length - 1 ? 0.45 : -0.15);
+  if (t < showFrom - 0.01 || t > showTo + 0.01) return null;
+  const opacity = interpolate(t, [showFrom, Math.min(showFrom + 0.35, (showFrom + showTo) / 2 - 0.001), Math.max(showTo - 0.35, (showFrom + showTo) / 2), showTo], [0, 1, 1, 0], clamp);
+  const rawSize = arabicSize(page.words.length);
   const size = isLandscape ? Math.min(Math.round(rawSize * 0.95), 80) : rawSize;
 
   const posStyle = isLandscape
@@ -194,7 +163,7 @@ const VerseText = ({
         transform: `translateY(${interpolate(t, [showFrom, showFrom + 0.5], [18, 0], clamp)}px)`,
       }}
     >
-      {showBasmalah && isFirstVerse && !verse.isBasmalah ? (
+      {showBasmalah && isFirstVerse && p === 0 && !verse.isBasmalah ? (
         <div
           style={{
             fontFamily: 'QuranFont, serif',
@@ -225,7 +194,7 @@ const VerseText = ({
           textShadow: '0 4px 30px rgba(0,0,0,0.75)',
         }}
       >
-        {verse.words.map((w, i) => {
+        {page.words.map((w, i) => {
           const p = interpolate(at, [w.start - 0.05, w.start + 0.15], [0, 1], clamp);
           const active = at >= w.start && at < w.end;
           const isGlow = textEffect === 'glow';
@@ -241,7 +210,7 @@ const VerseText = ({
                 textShadow: active && isGlow
                   ? `0 0 24px ${th.glow}, 0 0 44px ${th.glow}, 0 4px 30px rgba(0,0,0,0.85)`
                   : '0 4px 30px rgba(0,0,0,0.75)',
-                background: active && isBox ? 'rgba(232, 200, 114, 0.18)' : 'transparent',
+                background: active && isBox ? th.soft : 'transparent',
                 borderRadius: isBox ? 10 : 0,
                 padding: isBox && active ? '0 6px' : '0',
                 transition: 'transform 0.1s ease',
@@ -258,8 +227,10 @@ const VerseText = ({
             marginTop: isLandscape ? 42 : 70,
             maxWidth: isLandscape ? 1300 : 880,
             textAlign: 'center',
-            fontFamily: 'UI, sans-serif',
-            fontSize: isLandscape ? 32 : 38,
+            fontFamily: 'UI, UIExt, UICyr, sans-serif',
+            direction: translationLang === 'ur' ? 'rtl' : 'ltr',
+            // الترجمات الطويلة تصغر حتى لا تغطي النص العربي
+            fontSize: Math.round((isLandscape ? 32 : 38) * (verse.translation.length > 420 ? 0.65 : verse.translation.length > 220 ? 0.8 : 1)),
             lineHeight: 1.5,
             color: th.secondary,
             opacity: 0.88,
@@ -299,7 +270,7 @@ export const QuranReel = (props) => {
     <AbsoluteFill style={{background: th.bg}}>
       {verses.map((v, i) => (
         <Sequence key={v.key} from={Math.round(v.sceneStart * fps)} durationInFrames={Math.max(1, Math.round(v.sceneDur * fps))}>
-          <SceneBg verse={v} index={i} />
+          <SceneBg verse={v} index={i} theme={theme} />
         </Sequence>
       ))}
 
@@ -341,14 +312,15 @@ export const QuranReel = (props) => {
           showBasmalah={showBasmalah}
           isFirstVerse={i === 0}
           isLandscape={isLandscape}
+          translationLang={props.translationLang}
         />
       ))}
 
       {/* الموجة الصوتية التفاعلية */}
-      {showWaveform && t >= intro && t < totalSeconds - outro ? (
+      {showWaveform && audioSrc && t >= intro && t < totalSeconds - outro ? (
         <AudioWaveform
-          t={t}
-          isSpeaking={verses.some((v) => t >= intro + v.start && t <= intro + v.end)}
+          audioSrc={audioSrc}
+          intro={intro}
           outroOpacity={outroOpacity}
           theme={theme}
           isLandscape={isLandscape}

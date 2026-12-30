@@ -17,6 +17,11 @@ async function start() {
   const port = await freePort();
   process.env.PORT = String(port);
   process.env.WAMEED_NO_OPEN = '1';
+  if (app.isPackaged) {
+    // مجلد البرنامج للقراءة فقط: البيانات في مجلد المستخدم والفيديوهات في Videos
+    process.env.WAMEED_HOME = app.getPath('userData');
+    process.env.QURAN_VIDEOS_DIR = process.env.QURAN_VIDEOS_DIR || path.join(app.getPath('videos'), 'Wameed');
+  }
   const server = require(path.join(__dirname, '..', 'ui.js'));
   await new Promise((r) => (server.listening ? r() : server.once('listening', r)));
 
