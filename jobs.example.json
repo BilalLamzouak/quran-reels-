@@ -1,0 +1,8 @@
+{
+  "defaults": {"reciter": "alafasy", "theme": "gold", "scenes": "aurora", "handle": "@your_handle"},
+  "jobs": [
+    {"curated": "ikhlas"},
+    {"curated": "kursi", "theme": "emerald"},
+    {"surah": 94, "from": 1, "to": 8, "scenes": "geometric"}
+  ]
+}
