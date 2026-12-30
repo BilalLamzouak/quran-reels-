@@ -1,169 +1,188 @@
-# Quran Reels (وميض) — Automated Quran Video Generator
+<div align="center">
 
-أداة مفتوحة المصدر لصناعة فيديوهات التلاوات القرآنية القصيرة (**9:16 Reels / Shorts / TikTok**) والطويلة (**16:9 YouTube**) تلقائياً باستخدام **Remotion** و**FFmpeg** و**Quran.com API** (مع **EveryAyah** كبديل).
+<img src="icon.png" width="120" alt="Wameed">
 
-An open-source, cross-platform (**Windows / macOS / Linux**) automated Quran recitation video generator built with **Remotion** and **FFmpeg**.
+# وميض — Quran Reels
 
----
+**اصنع فيديو تلاوة قرآنية بتزامن الكلمات، جاهزاً للنشر، من واجهة بسيطة.**
 
-## المميزات / Features
+Automated Quran recitation videos (9:16 & 16:9) built with Remotion and FFmpeg.
 
-- **18+ قارئاً مدمجاً** (+ جميع قرّاء Quran.com عبر `--reciter-id` أو الواجهة)
-- **تزامن كلمة بكلمة** باستخدام خط **Amiri Quran** العثماني مع تأثير `glow` / `box` / `subtle`
-- **وضعان للفيديو:** عمودي `9:16` (1080×1920) لـ Reels/Shorts/TikTok، وأفقي `16:9` (1920×1080) لـ YouTube (`--long`)
-- **8 قوالب لونية:** `gold`، `emerald`، `midnight`، `minimal`، `rose`، `sand`، `violet`، `teal`
-- **موجة صوتية متفاعلة** + خيار صوت طبيعي خافت بالخلفية (`rain` / `sea` / `breeze`)
-- **خيارات البسملة:** صوت وكتابة (`audio`)، أو كتابة فقط (`text`)، أو بدون (`none`) — مع تعطيل تلقائي في سورة التوبة
-- **واجهة ويب محلية + تطبيق سطح مكتب (Electron):**
-  - بحث ذكي عن الآيات + **25 آية/سورة مختارة** بنقرة واحدة
-  - قائمة السور مع أرقامها ونوع النزول وعدد الآيات ومواضع الصفحات في المصحف
-  - معاينة **النص القرآني العثماني** + حساب **مدة التلاوة** + **سماع الصوت قبل التصيير**
-  - رفع خلفية فيديو/صورة بالسحب والإفلات أو استخدام لقطات **Pexels**
-- **تخزين منظّم + SEO تلقائي لكل فيديو:**
-  ```text
-  out/   (أو المسار المحدد في QURAN_VIDEOS_DIR أو --outdir)
-  ├── reels/    # فيديوهات 9:16
-  ├── long/     # فيديوهات 16:9
-  ├── covers/   # صور الغلاف (Thumbnails)
-  └── seo/      # بيانات SEO جاهزة لـ YouTube وInstagram وTikTok بصيغة JSON
-  ```
-- **ترجمة اختيارية** تحت الآيات (`en` / `fr` أو أي رقم ترجمة من Quran.com)
+[البدء السريع](#البدء-السريع) • [المميزات](#المميزات) • [سطر الأوامر](#سطر-الأوامر) • [النشر على YouTube](#النشر-المجدول-على-youtube) • [حل المشاكل](#حل-المشاكل)
+
+</div>
 
 ---
 
-## المتطلبات / Requirements
+## المميزات
 
-- **Node.js 18+** — [nodejs.org](https://nodejs.org)
-- **FFmpeg** (مع `ffprobe`)
+| | |
+|---|---|
+| 🎙️ **التلاوة** | 18 قارئاً مدمجاً، وقرّاء Quran.com الإضافيون، مع البسملة (صوتاً أو كتابة) |
+| ✨ **النص** | خط Amiri Quran، تظليل الكلمة المقروءة، وتقسيم الآيات الطويلة إلى صفحات |
+| 🎨 **المظهر** | 8 قوالب لونية، خلفيات مولَّدة أو فيديو من جهازك أو من Pexels، وموجة تتحرك مع الصوت |
+| 🌍 **الترجمة** | English, Français, Español, Deutsch, Türkçe, Indonesia, Русский, اردو, বাংলা |
+| 👁️ **المعاينة** | معاينة حية للفيديو وسماع التلاوة قبل التصيير |
+| 📦 **الإنتاج** | دفعة فيديوهات متتالية، صور غلاف، ونصوص SEO لكل منصة |
+| 📅 **النشر** | رفع وجدولة على YouTube |
 
-### تثبيت FFmpeg حسب نظام التشغيل
-- **Windows:**
-  ```powershell
-  winget install -e --id Gyan.FFmpeg
-  ```
-- **macOS:**
-  ```bash
-  brew install ffmpeg
-  ```
-- **Linux (Ubuntu / Debian / Mint):**
-  ```bash
-  sudo apt update && sudo apt install -y ffmpeg
-  ```
+## البدء السريع
 
----
+**المتطلبات:** [Node.js](https://nodejs.org) 18 أو أحدث، وFFmpeg، واتصال بالإنترنت.
 
-## التثبيت والتشغيل / Installation & Usage
+| النظام | تثبيت FFmpeg |
+|---|---|
+| Ubuntu / Mint | `sudo apt install -y ffmpeg` |
+| macOS | `brew install ffmpeg` |
+| Windows | `winget install -e --id Gyan.FFmpeg` |
 
 ```bash
 git clone https://github.com/BilalLamzouak/quran-reels-.git
 cd quran-reels-
 npm install
+npm run ui
 ```
 
-### 1. الواجهة الرسومية في المتصفح (Web UI)
-- **Windows:** انقر مرتين على `start-ui.bat`
-- **Linux / macOS:**
-  ```bash
-  chmod +x start-ui.sh
-  ./start-ui.sh
-  ```
-- أو مباشرة من أي نظام:
-  ```bash
-  npm run ui
-  ```
-ثم افتح المتصفح على `http://localhost:3777`.
+افتح `http://localhost:3777`، ثم:
 
-### 2. تطبيق سطح المكتب (Electron)
-- **Windows / macOS:** `npm run app`
-- **Linux:** `npm run app:linux` (أو `./install-linux.sh` لإضافته لقائمة التطبيقات)
+1. اختر السورة والآيات والقارئ (أو آية من "آيات مختارة").
+2. اضبط القالب والخلفية، واضغط **معاينة حية**.
+3. اضغط **اصنع الفيديو**. تجده في مجلد `out/`.
 
-### 3. من سطر الأوامر (CLI)
+> أول تصيير أبطأ، لأن Remotion قد ينزّل متصفحاً للتصيير.
+
+### طرق تشغيل أخرى
+
+| الطريقة | الأمر |
+|---|---|
+| تطبيق سطح المكتب | `npm run app` (على Linux: `npm run app:linux`) |
+| إضافته إلى قائمة Linux Mint | `./install-linux.sh` |
+| Windows بنقرتين | `start-ui.bat` |
+
+## سطر الأوامر
+
 ```bash
-# فيديو ريلز عمودي 9:16
+# ريلز عمودي
 node make.js --surah 86 --from 1 --to 3 --reciter alafasy --handle "@your_handle"
 
-# آية مختارة مع البسملة الصوتية وصوت مطر خافت وقالب زمردي
-node make.js --curated ikhlas --reciter dussary --basmalah audio --ambient rain --theme emerald
+# آية مختارة بقالب وخلفية
+node make.js --curated kursi --reciter dussary --theme emerald --scenes aurora
 
-# فيديو طويل أفقي 16:9 لـ YouTube
-node make.js --surah 67 --from 1 --to 30 --reciter alafasy --long
+# فيديو أفقي طويل لـ YouTube
+node make.js --surah 67 --from 1 --to 30 --long
 
-# مع ترجمة إنجليزية ومعاينة سريعة (720p)
+# ترجمة ومعاينة سريعة بنصف الدقة
 node make.js --surah 112 --from 1 --to 4 --translation en --preview
 ```
 
-### أهم الخيارات / CLI Flags
+<details>
+<summary><b>كل الخيارات</b></summary>
 
-| الخيار | المعنى |
+| الخيار | القيم |
 |---|---|
-| `--curated` | آيات مختارة (`kursi`, `baqarah_end`, `hashr`, `dhuha`, `sharh`, `zumar`, `ibadi`, `rad`, `rahman`, `mulk`, `ikhlas`, `falaq`, `nas`, `tin`, `qadr`, `kawthar`) |
 | `--surah` `--from` `--to` | رقم السورة ونطاق الآيات |
-| `--long` | وضع الفيديو الطويل الأفقي `16:9` (بدون تحذير حد 90 ثانية) |
+| `--curated` | `kursi`, `baqarah_end`, `hashr`, `dhuha`, `sharh`, `zumar`, `ibadi`, `rad`, `rahman`, `mulk`, `ikhlas`, `falaq`, `nas`, `tin`, `qadr`, `kawthar` |
 | `--reciter` | `alafasy`, `husary`, `sudais`, `minshawi`, `abdulbasit`, `abdulbasit_mujawwad`, `shatri`, `rifai`, `dussary`, `shuraym`, `muaiqly`, `qatami`, `ghamdi`, `ajmi`, `fares`, `jaber`, `ayyoub`, `juhaynee` |
-| `--reciter-id` | رقم قارئ من Quran.com (`node make.js --list-reciters`) |
-| `--basmalah` | `audio` (صوت وكتابة) \| `text` (كتابة فقط) \| `none` |
+| `--reciter-id` | رقم قارئ من Quran.com (اعرضها بـ `--list-reciters`) |
+| `--basmalah` | `audio` \| `text` \| `none` (معطلة في سورة التوبة) |
 | `--theme` | `gold` \| `emerald` \| `midnight` \| `minimal` \| `rose` \| `sand` \| `violet` \| `teal` |
+| `--scenes` | `stars` \| `aurora` \| `geometric` \| `black` \| مسار ملف أو مجلد \| عبارات Pexels مفصولة بـ `\|` |
 | `--text-effect` | `glow` \| `box` \| `subtle` |
 | `--text-pos` | `center` \| `top` \| `bottom` |
+| `--align` | `pauses` (افتراضي) \| `whisper` \| `none` |
 | `--ambient` | `none` \| `rain` \| `sea` \| `breeze` |
-| `--no-waveform` | تعطيل الموجة الصوتية |
-| `--translation` | `none` \| `en` `fr` `es` `de` `tr` `id` `ru` `ur` `bn` \| رقم ترجمة Quran.com |
-| `--scenes` | مسار فيديو/صورة أو مجلد، أو عبارات بحث Pexels مفصولة بـ `\|` |
-| `--handle` / `--outro-text` | معرّف الحساب / نص الخاتمة |
-| `--outdir` | مجلد الحفظ المخصص (أو عبر متغير البيئة `QURAN_VIDEOS_DIR`) |
-| `--align` | `pauses` (افتراضي) \| `whisper` \| `none` لتوقيت الكلمات التقريبي |
-| `--preview` | معاينة بنصف الدقة (720p) |
+| `--translation` | `none` \| `en` `fr` `es` `de` `tr` `id` `ru` `ur` `bn` \| رقم ترجمة |
+| `--handle` `--outro-text` | معرّف الحساب ونص الخاتمة |
+| `--long` | أفقي 16:9 |
+| `--no-waveform` | دون موجة صوتية |
+| `--preview` | نصف الدقة |
 | `--dry` | تجهيز الملفات دون تصيير |
-| `--browser` | مسار Chrome/Chromium إن لزم |
+| `--outdir` | مجلد الفيديو |
+| `--browser` | مسار Chrome عند الحاجة |
 
----
+</details>
 
-## خلفيات ومعاينة حية / Backgrounds & live preview
+## الإنتاج بالدفعة
 
-`--scenes stars|aurora|geometric|black`. في الواجهة زر **معاينة حية** يعرض الفيديو قبل التصيير. الآيات الطويلة تُقسَّم تلقائياً إلى صفحات.
+```bash
+cp jobs.example.json jobs.json   # عدّل المهام
+npm run batch jobs.json
+```
 
-## محاذاة آلية (اختيارية)
+فشل مهمة لا يوقف البقية، والنتيجة في `batch-report.json`.
+
+## تزامن الكلمات
+
+بعض التلاوات لا توفر توقيتاً لكل كلمة، فيُقدَّر التوقيت مع مراعاة وقفات القارئ. لمحاذاة آلية (اختيارية، تنزّل نموذج Whisper):
 
 ```bash
 pip install stable-ts
-node make.js --surah 2 --from 282 --reciter ghamdi --align whisper
-```
-
-## الإنتاج بالدفعة / Batch
-
-```bash
-cp jobs.example.json jobs.json
-node batch.js jobs.json
+node make.js --surah 36 --from 1 --to 5 --reciter ghamdi --align whisper
 ```
 
 ## النشر المجدول على YouTube
 
-1. أنشئ مشروعاً في Google Cloud وفعّل **YouTube Data API v3**، ثم أنشئ OAuth Client من نوع *Desktop app*.
-2. اضبط `YOUTUBE_CLIENT_ID` و`YOUTUBE_CLIENT_SECRET` في بيئة الطرفية، ثم `node youtube.js auth`.
-3. جرّب أولاً بـ `--dry`:
+1. في Google Cloud فعّل **YouTube Data API v3**، وأنشئ OAuth Client من نوع *Desktop app*.
+2. اربط حسابك مرة واحدة:
+
+```bash
+export YOUTUBE_CLIENT_ID="..."
+export YOUTUBE_CLIENT_SECRET="..."
+npm run youtube auth
+```
+
+3. جرّب بـ `--dry`، ثم احذفه للرفع الفعلي (غيّر التاريخ إلى موعد قادم):
 
 ```bash
 node youtube.js schedule --dir out/reels --start 2027-01-02T18:00:00+01:00 --every-hours 24 --dry
 ```
 
-> **مهم:** الفيديوهات المرفوعة من مشروع API غير مدقَّق تبقى خاصة، ولن تُنشر في موعدها قبل اجتياز [تدقيق Google](https://developers.google.com/youtube/v3/docs/videos/insert).
+> ⚠️ الفيديوهات المرفوعة من مشروع API غير مدقَّق تبقى **خاصة** ولن تُنشر في موعدها. راجع [توثيق Google](https://developers.google.com/youtube/v3/docs/videos/insert).
 
-## ملفات التثبيت / Installers
+## الإعدادات
 
-`npm run dist:linux` أو `dist:win` أو `dist:mac` (كلٌّ على نظامه) والناتج في `dist/`. يلزم وجود FFmpeg على جهاز المستخدم.
+متغيرات بيئة اختيارية (تُضبط في الطرفية، فملف `.env` لا يُقرأ تلقائياً):
 
-## الاختبارات / Tests
+| المتغير | وظيفته |
+|---|---|
+| `QURAN_VIDEOS_DIR` | مجلد الإخراج (افتراضياً `./out`) |
+| `PEXELS_API_KEY` | [مفتاح مجاني](https://www.pexels.com/api/) لجلب الخلفيات |
+| `PORT` | منفذ الواجهة (3777) |
+| `BROWSER_EXECUTABLE` | مسار Chrome |
+| `WHISPER_MODEL` | نموذج المحاذاة (`small`) |
 
-`npm test`
+```text
+out/
+├── reels/    # فيديوهات 9:16
+├── long/     # فيديوهات 16:9
+├── covers/   # صور الغلاف
+└── seo/      # العناوين والأوصاف (JSON)
+```
 
-## ملاحظات مهمة / Important Notes
+## حل المشاكل
 
-- **مجلد الإخراج:** افتراضياً تُحفظ المخرجات داخل `./out`، ويمكن تغييره عبر متغير البيئة `QURAN_VIDEOS_DIR` (انظر `.env.example`).
-- **التراخيص:** تحقق من شروط استخدام تسجيلات القرّاء ومصادر الفيديو قبل النشر التجاري أو العام.
-- **المراجعة:** راجع التزامن والتشكيل دائماً قبل النشر، خصوصاً في الآيات الطويلة.
+| المشكلة | الحل |
+|---|---|
+| `Could not read package.json` أو `not a git repository` | ادخل إلى مجلد المشروع: `cd quran-reels-` |
+| خطأ `ffmpeg` أو `ffprobe` | ثبّت FFmpeg من الجدول أعلاه |
+| المنفذ 3777 مشغول | `PORT=4000 npm run ui` |
+| فشل تنزيل متصفح التصيير | استعمل `--browser /usr/bin/google-chrome` |
+| بيانات قديمة أو ناقصة | أضف `--refetch` |
 
----
+## للمطورين
 
-## License
+```bash
+npm test              # الاختبارات
+npm run dist:linux    # أو dist:win / dist:mac على نظامه
+```
 
-[MIT](LICENSE)
+| المسار | المحتوى |
+|---|---|
+| `make.js` | جلب النص والصوت والتصيير |
+| `ui.js`, `ui.html` | الواجهة المحلية |
+| `src/` | تصميم الفيديو (Remotion) |
+| `lib/` | القرّاء، القوالب، التقسيم، المحاذاة |
+
+## التراخيص
+
+الكود برخصة [MIT](LICENSE). تحقق قبل النشر من حقوق تسجيلات القرّاء ومصادر الفيديو، ومن [رخصة Remotion](https://www.remotion.dev/license). وراجع النص والتشكيل والتزامن في كل فيديو قبل نشره.
