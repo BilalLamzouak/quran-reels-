@@ -1,0 +1,40 @@
+{
+  "name": "quran-reels",
+  "version": "1.1.0",
+  "description": "Automated Quran recitation video generator (9:16 Reels/Shorts & 16:9 YouTube) built with Remotion & FFmpeg",
+  "license": "MIT",
+  "keywords": [
+    "quran",
+    "reels",
+    "shorts",
+    "remotion",
+    "ffmpeg",
+    "islamic",
+    "video-generator",
+    "arabic"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@fontsource/amiri-quran": "^5.0.0",
+    "@fontsource/inter": "^5.0.0",
+    "@remotion/bundler": "4.0.250",
+    "@remotion/cli": "4.0.250",
+    "@remotion/renderer": "4.0.250",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.250"
+  },
+  "main": "electron/main.js",
+  "scripts": {
+    "ui": "node ui.js",
+    "app": "electron .",
+    "app:linux": "electron . --no-sandbox",
+    "make": "node make.js",
+    "fetch": "node fetch-text.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

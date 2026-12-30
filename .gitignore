@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Generated / temporary media
+out/
+work/
+data/
+cache/
+*.mp4
+*.mov
+*.webm
+*.mp3
+*.wav
+*.jpg
+!icon.png
+verses.txt
+
+# Local env & personal batch scripts
+.env
+.env.local
+build_qur_batch.js
+
+# OS files
+.DS_Store
+Thumbs.db

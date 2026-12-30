@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وميض Pro — صانع الفيديو القرآني</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --card: #0e1630;
+    --line: #233057;
+    --gold: #e8c872;
+    --gold-glow: rgba(232, 200, 114, 0.4);
+    --ivory: #f6f1e3;
+    --mut: #9aa6c4;
+    --emerald: #5cdbb5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(120% 80% at 50% 0%, #10214a, var(--bg) 60%);
+    color: var(--ivory);
+    font-family: "Noto Naskh Arabic", "Amiri", Tahoma, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 28px 18px 70px; }
+  
+  /* Header */
+  .header { text-align: center; margin-bottom: 24px; }
+  h1 {
+    color: var(--gold);
+    margin: 0 0 6px;
+    font-size: 38px;
+    text-shadow: 0 0 25px var(--gold-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .badge-pro {
+    font-size: 14px;
+    background: linear-gradient(135deg, #e8c872, #b88e2c);
+    color: #1a1200;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+  .sub { color: var(--mut); font-size: 15px; margin: 0; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  .card-highlight { border-color: rgba(232, 200, 114, 0.4); }
+
+  label { display: block; color: var(--gold); margin: 14px 0 6px; font-size: 15px; font-weight: 600; }
+  label:first-child { margin-top: 0; }
+  
+  input[type=text], input[type=number], input[type=password], select, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #0a1124;
+    color: var(--ivory);
+    font-size: 16px;
+    font-family: inherit;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 10px var(--gold-glow);
+  }
+  textarea { min-height: 72px; resize: vertical; direction: ltr; text-align: left; }
+  .row { display: flex; gap: 14px; }
+  .row > div { flex: 1; }
+  .radio { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 4px; }
+  .radio label { display: flex; align-items: center; gap: 7px; color: var(--ivory); margin: 0; cursor: pointer; font-weight: normal; }
+  .chk { display: flex; align-items: center; gap: 8px; color: var(--ivory); cursor: pointer; font-weight: normal; }
+  .hint { color: var(--mut); font-size: 13px; margin-top: 6px; }
+
+  /* البحث الذكي عن الآيات */
+  .search-box { position: relative; }
+  .search-input {
+    padding-right: 42px !important;
+    background: #091226 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23e8c872' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E") no-repeat 98% 50% !important;
+  }
+  .search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #091226;
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    margin-top: 4px;
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 100;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  }
+  .search-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+    transition: background .2s;
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover { background: #16244d; color: var(--gold); }
+  .search-meta { font-size: 13px; color: var(--gold); font-weight: 600; }
+  .search-text { font-size: 14.5px; color: var(--ivory); margin-top: 3px; }
+
+  /* أزرار الآيات المختارة */
+  .pills-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pill {
+    background: #0a1124;
+    border: 1px solid var(--line);
+    color: var(--ivory);
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 13.5px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .pill:hover, .pill.active {
+    background: #192752;
+    border-color: var(--gold);
+    color: var(--gold);
+    transform: translateY(-1px);
+  }
+
+  /* رفع الخلفية */
+  .drop-zone {
+    border: 2px dashed var(--line);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    background: #070d1e;
+    cursor: pointer;
+    transition: all .2s;
+    margin-top: 8px;
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--gold); background: #0c1633; }
+
+  /* زر الإنشاء الرئيسي */
+  button#go {
+    width: 100%;
+    padding: 17px;
+    font-size: 21px;
+    font-family: inherit;
+    font-weight: 700;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f0d588, #d9b24f);
+    color: #241a00;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(217, 178, 79, 0.35);
+    transition: transform .1s, opacity .2s;
+  }
+  button#go:hover { transform: translateY(-1px); }
+  button#go:disabled { opacity: .5; cursor: wait; transform: none; }
+
+  .btn-secondary {
+    background: #142247;
+    border: 1px solid var(--line);
+    color: var(--gold);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-secondary:hover { background: #1e3166; border-color: var(--gold); }
+
+  pre {
+    background: #050913;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    max-height: 260px;
+    overflow: auto;
+    direction: ltr;
+    text-align: left;
+    font-size: 13px;
+    color: #cdd6f0;
+    white-space: pre-wrap;
+    margin: 0;
+  }
+  
+  /* محاكي الفيديو ومنطقة الأمان */
+  .video-preview-wrapper {
+    position: relative;
+    max-width: 340px;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.6);
+  }
+  video { width: 100%; display: block; border-radius: 14px; }
+  
+  .safe-zone-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 2px dashed rgba(255, 60, 60, 0.75);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 60px 14px 100px;
+  }
+  .safe-zone-pill {
+    background: rgba(0,0,0,0.6);
+    color: #ff8d8d;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    align-self: center;
+  }
+  .safe-zone-icons {
+    position: absolute;
+    right: 12px;
+    bottom: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+    color: rgba(255,255,255,0.7);
+    font-size: 18px;
+  }
+
+  .ok { color: #8fe3a2; }
+  .bad { color: #ff8d8d; }
+  a.dl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #0c1630;
+    transition: all .2s;
+  }
+  a.dl:hover { background: #16244d; border-color: var(--gold); }
+  .surah-info-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .info-badge {
+    background: #091226;
+    border: 1px solid var(--line);
+    color: var(--ivory);
+    font-size: 13px;
+    padding: 5px 11px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .info-badge b { color: var(--gold); }
+  .quran-preview-box {
+    margin-top: 14px;
+    background: linear-gradient(180deg, #070d1f 0%, #0a142d 100%);
+    border: 1px solid rgba(232, 200, 114, 0.35);
+    border-radius: 12px;
+    padding: 16px 18px;
+    max-height: 240px;
+    overflow-y: auto;
+    direction: rtl;
+    text-align: justify;
+    font-family: "Amiri", "Noto Naskh Arabic", serif;
+    font-size: 20px;
+    line-height: 2.0;
+    color: var(--ivory);
+  }
+  .verse-num-badge {
+    color: var(--gold);
+    font-size: 17px;
+    margin: 0 5px;
+    font-weight: 600;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>وميض <span class="badge-pro">PRO</span></h1>
+    <p class="sub">صانع فيديوهات التلاوات القرآنية القصيرة والاحترافية (Reels & Shorts)</p>
+  </div>
+
+  <!-- نوع الفيديو والأبعاد (Reels / Long) -->
+  <div class="card card-highlight">
+    <label style="margin-top:0">📐 نوع الفيديو والمنصة المستهدفة:</label>
+    <div class="radio" style="gap:16px; margin-top:8px">
+      <label style="font-weight:600; font-size:15.5px">
+        <input type="radio" name="videoType" value="reels" checked onchange="onVideoTypeChange()">
+        📱 ريلز وشورتس (9:16 عمودي — Instagram, TikTok, Shorts)
+      </label>
+      <label style="font-weight:600; font-size:15.5px">
+        <input type="radio" name="videoType" value="long" onchange="onVideoTypeChange()">
+        🎬 فيديو طويل لسورة كاملة (16:9 أفقي — YouTube)
+      </label>
+    </div>
+    <div id="longVideoNotice" class="hint hidden" style="color:var(--gold); margin-top:8px">
+      💡 وضع الفيديو الطويل (16:9): بدون حد زمني، أبعاد عريضة 1920×1080، نص الآيات مناسب للشاشات الأفقية وتلاوات السور الكاملة.
+    </div>
+  </div>
+
+  <!-- البحث الذكي عن الآيات -->
+  <div class="card card-highlight">
+    <label style="margin-top:0">🔍 بحث ذكي عن الآيات بالكلمات:</label>
+    <div class="search-box">
+      <input type="text" id="smartSearch" class="search-input" placeholder="اكتب جزءاً من آية (مثال: فصبر جميل، لا تحزن، ألا بذكر الله، ولا تهنوا)..." autocomplete="off">
+      <div id="searchResults" class="search-results hidden"></div>
+    </div>
+    <div class="hint">ابحث عن أي كلمة أو عبارة، وسيتم تحديد السورة والآيات تلقائياً فور النقر عليها.</div>
+  </div>
+
+  <!-- ميزة الآيات المختارة والمؤثرة -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <label style="margin:0">🌟 آيات مختارة ومؤثرة (اختر بنقرة واحدة):</label>
+      <span class="hint" style="margin:0">جاهزة وموصى بها</span>
+    </div>
+    <div class="pills-container">
+      <button type="button" class="pill" onclick="pickVerse(1, 1, 7)">سورة الفاتحة كاملة</button>
+      <button type="button" class="pill" onclick="pickVerse(2, 255, 255)">آية الكرسي ﴿البقرة: ٢٥٥﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(2, 285, 286)">خواتيم البقرة ﴿٢٨٥–٢٨٦﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(2, 186, 186)">﴿وَإِذَا سَأَلَكَ عِبَادِي عَنِّي﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(3, 173, 174)">﴿حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(13, 28, 28)">﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(18, 107, 110)">أواخر سورة الكهف ﴿١٠٧–١١٠﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(20, 25, 28)">﴿رَبِّ اشْرَحْ لِي صَدْرِي﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(24, 35, 35)">آية النور ﴿اللَّهُ نُورُ السَّمَاوَاتِ﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(39, 53, 54)">﴿قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(50, 16, 18)">﴿وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ الْوَرِيدِ﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(55, 1, 13)">أول سورة الرحمن ﴿١–١٣﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(59, 21, 24)">أواخر الحشر ﴿٢١–٢٤﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(65, 2, 3)">﴿وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(67, 1, 5)">أول سورة الملك ﴿١–٥﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(89, 27, 30)">﴿يَا أَيَّتُهَا النَّفْسُ الْمُطْمَئِنَّةُ﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(93, 1, 11)">سورة الضحى كاملة</button>
+      <button type="button" class="pill" onclick="pickVerse(94, 1, 8)">سورة الشرح ﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا﴾</button>
+      <button type="button" class="pill" onclick="pickVerse(95, 1, 8)">سورة التين كاملة</button>
+      <button type="button" class="pill" onclick="pickVerse(97, 1, 5)">سورة القدر كاملة</button>
+      <button type="button" class="pill" onclick="pickVerse(103, 1, 3)">سورة العصر كاملة</button>
+      <button type="button" class="pill" onclick="pickVerse(108, 1, 3)">سورة الكوثر كاملة</button>
+      <button type="button" class="pill" onclick="pickVerse(112, 1, 4)">سورة الإخلاص</button>
+      <button type="button" class="pill" onclick="pickVerse(113, 1, 5)">سورة الفلق</button>
+      <button type="button" class="pill" onclick="pickVerse(114, 1, 6)">سورة الناس</button>
+    </div>
+  </div>
+
+  <!-- تحديد السورة والآيات والقارئ -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <label style="margin:0">السورة</label>
+      <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:13px" onclick="selectFullSurah()">📖 تحديد السورة كاملة</button>
+    </div>
+    <select id="surah" style="margin-top:8px"></select>
+    <input id="surahNum" type="number" min="1" max="114" value="86" class="hidden" placeholder="رقم السورة">
+    <div id="surahInfoBar" class="surah-info-bar"></div>
+
+    <div class="row" style="margin-top:10px">
+      <div><label>من الآية</label><input id="from" type="number" min="1" value="1"></div>
+      <div><label>إلى الآية</label><input id="to" type="number" min="1" value="3"></div>
+    </div>
+    <div class="hint" id="countHint"></div>
+
+    <!-- عرض النص القرآني المختار -->
+    <div id="quranPreviewWrap" class="hidden" style="margin-top:14px">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <label style="margin:0">📜 النص القرآني المختار</label>
+        <span id="quranPreviewMeta" class="hint" style="margin:0"></span>
+      </div>
+      <div id="quranPreviewBox" class="quran-preview-box"></div>
+    </div>
+
+    <label>القارئ</label>
+    <select id="reciter">
+      <option value="alafasy">مشاري راشد العفاسي</option>
+      <option value="dussary">ياسر الدوسري</option>
+      <option value="muaiqly">ماهر المعيقلي</option>
+      <option value="qatami">ناصر القطامي</option>
+      <option value="shuraym">سعود الشريم</option>
+      <option value="minshawi">محمد صديق المنشاوي</option>
+      <option value="abdulbasit">عبدالباسط عبدالصمد (مرتل)</option>
+      <option value="abdulbasit_mujawwad">عبدالباسط عبدالصمد (مجود)</option>
+      <option value="husary">محمود خليل الحصري</option>
+      <option value="sudais">عبدالرحمن السديس</option>
+      <option value="ghamdi">سعد الغامدي</option>
+      <option value="ajmi">أحمد العجمي</option>
+      <option value="shatri">أبو بكر الشاطري</option>
+      <option value="rifai">هاني الرفاعي</option>
+      <option value="fares">فارس عباد</option>
+      <option value="jaber">علي جابر</option>
+      <option value="ayyoub">محمد أيوب</option>
+      <option value="juhaynee">عبدالله عواد الجهني</option>
+    </select>
+
+    <!-- مدة التلاوة والفيديو المتوقعة -->
+    <div id="durationBar" class="surah-info-bar" style="margin-top:12px"></div>
+    <div id="durationWarn" class="hint hidden" style="color:#ffb86b; margin-top:6px"></div>
+
+    <!-- معاينة الصوت قبل التصيير -->
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line)">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+        <button type="button" id="previewAudioBtn" class="btn-secondary" onclick="previewAudio()">🎧 سماع التلاوة قبل التصيير</button>
+        <span id="audioPreviewStatus" class="hint" style="margin:0">اسمع صوت القارئ مع البسملة والصوت البيئي قبل بدء الريندر</span>
+      </div>
+      <audio id="audioPreviewPlayer" controls class="hidden" style="width:100%; margin-top:10px; height:40px; border-radius:8px"></audio>
+    </div>
+  </div>
+
+  <!-- القالب والهوية البصرية وموضع النص -->
+  <div class="card">
+    <label>الهوية البصرية وتنسيق المشهد</label>
+    <div class="row">
+      <div>
+        <label>القالب اللوني (Theme)</label>
+        <select id="theme">
+          <option value="gold">👑 الملكي الذهبي (Royal Gold)</option>
+          <option value="emerald">🌿 الزمردي الإسلامي (Emerald Islamic)</option>
+          <option value="midnight">🌌 السماوي الليلي (Midnight Blue)</option>
+          <option value="minimal">⚪ البسيط الهادئ (Pure Minimalist)</option>
+        </select>
+      </div>
+      <div>
+        <label>موضع الآية على الشاشة (Safe Zone)</label>
+        <select id="textPosition">
+          <option value="center">المنتصف تماماً (افتراضي)</option>
+          <option value="top">أعلى الشاشة (بعيداً عن الوصف والأزرار)</option>
+          <option value="bottom">أسفل الشاشة</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label>تأثير الكلمة المقروءة</label>
+        <select id="textEffect">
+          <option value="glow">توهج مشع (Glow)</option>
+          <option value="box">إطار كاريوكي محدد (Box)</option>
+          <option value="subtle">عادي وهادئ (Subtle)</option>
+        </select>
+      </div>
+      <div>
+        <label>صوت طبيعي خافت بالخلفية (Ambient)</label>
+        <select id="ambient">
+          <option value="none">بدون (صوت القارئ فقط)</option>
+          <option value="rain">🌧️ صوت هطول مطر هادئ (Soft Rain)</option>
+          <option value="sea">🌊 صوت أمواج بحر هادئة (Ocean Waves)</option>
+          <option value="breeze">🍃 صوت نسيم عليل (Night Breeze)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <div style="display:flex; align-items:center">
+        <label class="chk">
+          <input type="checkbox" id="waveform" checked> 🌊 موجة صوتية متفاعلة
+        </label>
+      </div>
+      <div>
+        <label style="margin:0 0 6px">﷽ خيارات البسملة في البداية</label>
+        <select id="basmalahMode">
+          <option value="none">بدون بسملة (البدء بالآيات مباشرة)</option>
+          <option value="audio" selected>🎙️ تلاوة البسملة بالصوت والكتابة (بصوت القارئ)</option>
+          <option value="text">✍️ كتابة فقط (نص البسملة في الأعلى دون صوت)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- الخلفية والمشاهد -->
+  <div class="card">
+    <label>الخلفية المرئية</label>
+    <div class="radio">
+      <label><input type="radio" name="sm" value="black" checked> سوداء هادئة</label>
+      <label><input type="radio" name="sm" value="custom"> فيديو / صورة من جهازي</label>
+      <label><input type="radio" name="sm" value="pexels"> لقطات سحابية Pexels</label>
+    </div>
+
+    <div id="customBox" class="hidden">
+      <div id="dropZone" class="drop-zone" onclick="$('fileInput').click()">
+        <input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/webm,image/*" style="display:none">
+        <div id="dropPrompt">📁 اسحب وأفلت فيديو أو صورة هنا، أو <span style="color:var(--gold); text-decoration:underline">انقر للاختيار</span></div>
+        <div id="uploadedFileName" class="ok hidden" style="margin-top:6px; font-weight:600"></div>
+      </div>
+      <input type="hidden" id="customBgPath">
+    </div>
+
+    <div id="pexBox" class="hidden">
+      <label>عبارات البحث في Pexels (واحدة لكل آية، افصل بـ |)</label>
+      <textarea id="scenes">night sky stars | bright star close | shooting star night</textarea>
+      <label>مفتاح Pexels المجاني</label>
+      <input id="pexKey" type="password" placeholder="من pexels.com/api" autocomplete="off">
+    </div>
+
+    <div class="row">
+      <div><label>معرّف الحساب (أعلى الشاشة)</label><input id="handle" type="text" value="" placeholder="@your_handle" style="direction:ltr;text-align:left"></div>
+      <div><label>نص الخاتمة (اختياري)</label><input id="outro" type="text" value="" placeholder="مثال: وميض"></div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label>ترجمة تحت الآيات</label>
+        <select id="tr">
+          <option value="none">بلا ترجمة</option>
+          <option value="en">English (الإنجليزية)</option>
+          <option value="fr">Français (الفرنسية)</option>
+        </select>
+      </div>
+      <div>
+        <label>جودة وسرعة التصدير</label>
+        <select id="preset">
+          <option value="1080p">🌟 فائق الجودة 1080p (HQ Reels / Shorts)</option>
+          <option value="720p">⚡ سريع 720p (معاينة سريعة وللستوري)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button id="go">اصنع الفيديو</button>
+
+  <div class="card hidden" id="logCard" style="margin-top:16px">
+    <div id="state" style="margin-bottom:8px">…</div>
+    <pre id="log"></pre>
+  </div>
+
+  <!-- نتيجة الفيديو وصورة الغلاف والكابشن -->
+  <div class="card hidden" id="resCard">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+      <label style="margin:0; font-size:17px">معاينة الفيديو والنتيجة</label>
+      <button type="button" class="btn-secondary" id="toggleSafeZoneBtn" onclick="toggleSafeZone()">🛡️ إظهار منطقة أمان تيك توك</button>
+    </div>
+
+    <div class="video-preview-wrapper">
+      <video id="vid" controls playsinline></video>
+      <div id="safeZoneOverlay" class="safe-zone-overlay hidden">
+        <div class="safe-zone-pill">منطقة أمان Instagram / TikTok</div>
+        <div class="safe-zone-icons">
+          <div>❤️</div>
+          <div>💬</div>
+          <div>↗️</div>
+          <div>🎵</div>
+        </div>
+        <div class="safe-zone-pill">المنطقة الآمنة للنص القرآني</div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:center; gap:12px; margin-top:14px; flex-wrap:wrap">
+      <a class="dl" id="dl" download>⬇ تنزيل الفيديو MP4</a>
+      <a class="dl hidden" id="dlCover" download>🖼️ تنزيل صورة الغلاف (Cover)</a>
+      <a class="dl hidden" id="dlSeo" download>📄 تنزيل ملف الـ SEO الكامل (JSON)</a>
+    </div>
+
+    <!-- مسار الحفظ المنظم على الجهاز -->
+    <div id="storageNotice" class="card" style="background:#0a1226; border:1px solid #1c2a52; margin-top:16px; padding:12px 16px; font-size:14px">
+      📁 <b>موقع الحفظ المنظّم:</b> <span id="storagePath" style="color:var(--gold); direction:ltr; display:inline-block">out/</span>
+    </div>
+
+    <!-- قسم SEO المتكامل لكل منصة -->
+    <div style="margin-top:20px">
+      <label style="margin:0 0 10px; font-size:17px; color:var(--gold)">🚀 نصوص الـ SEO الجاهزة للنشر (انقر لنسخ كل منصة):</label>
+      
+      <!-- YouTube SEO -->
+      <div class="card" style="background:#091224; border-color:#2a1b1b; margin-bottom:12px; padding:14px">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+          <b style="color:#ff5e5e; font-size:15px">▶️ عنوان ووصف YouTube & Shorts</b>
+          <button type="button" class="btn-secondary" onclick="copyYoutubeSeo()">📋 نسخ عنوان + وصف يوتيوب</button>
+        </div>
+        <div style="margin-bottom:6px">
+          <small style="color:var(--mut)">العنوان المقترح (Title):</small>
+          <input type="text" id="ytTitle" readonly style="margin-top:4px; font-weight:600">
+        </div>
+        <div>
+          <small style="color:var(--mut)">الوصف الكامل والهاشتاغات (Description & Tags):</small>
+          <textarea id="ytDesc" readonly style="direction:rtl; text-align:right; min-height:100px; margin-top:4px"></textarea>
+        </div>
+      </div>
+
+      <!-- Instagram / TikTok SEO -->
+      <div class="card" style="background:#091224; border-color:#261833; padding:14px">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+          <b style="color:#e066ff; font-size:15px">📸 كابشن وهاشتاغات Instagram Reels & TikTok</b>
+          <div>
+            <span id="copyFeedback" class="ok hidden" style="margin-left:8px; font-size:14px">✔ تم النسخ!</span>
+            <button type="button" class="btn-secondary" id="copyCapBtn" onclick="copyCaption()">📋 نسخ كابشن إنستغرام</button>
+          </div>
+        </div>
+        <textarea id="cap" style="direction:rtl; text-align:right; min-height:120px; margin-top:4px"></textarea>
+      </div>
+    </div>
+    
+    <div class="hint" style="margin-top:12px">تم حفظ الفيديو والغلاف وملف الـ SEO تلقائياً في مجلدك المنظم على الجهاز.</div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let chapters = [];
+let timer = null;
+let searchTimer = null;
+
+// استرجاع الإعدادات المحفوظة
+function loadPreferences() {
+  try {
+    if (localStorage.getItem('wameed_handle')) $('handle').value = localStorage.getItem('wameed_handle');
+    if (localStorage.getItem('wameed_reciter')) $('reciter').value = localStorage.getItem('wameed_reciter');
+    if (localStorage.getItem('wameed_theme')) $('theme').value = localStorage.getItem('wameed_theme');
+    if (localStorage.getItem('wameed_textPosition')) $('textPosition').value = localStorage.getItem('wameed_textPosition');
+    if (localStorage.getItem('wameed_textEffect')) $('textEffect').value = localStorage.getItem('wameed_textEffect');
+    if (localStorage.getItem('wameed_ambient')) $('ambient').value = localStorage.getItem('wameed_ambient');
+    if (localStorage.getItem('wameed_basmalahMode')) $('basmalahMode').value = localStorage.getItem('wameed_basmalahMode');
+  } catch (e) {}
+}
+
+function savePreferences() {
+  try {
+    localStorage.setItem('wameed_handle', $('handle').value.trim());
+    localStorage.setItem('wameed_reciter', $('reciter').value);
+    localStorage.setItem('wameed_theme', $('theme').value);
+    localStorage.setItem('wameed_textPosition', $('textPosition').value);
+    localStorage.setItem('wameed_textEffect', $('textEffect').value);
+    localStorage.setItem('wameed_ambient', $('ambient').value);
+    localStorage.setItem('wameed_basmalahMode', $('basmalahMode').value);
+  } catch (e) {}
+}
+
+async function init() {
+  try { chapters = await (await fetch('/api/chapters')).json(); } catch (e) {}
+  if (chapters.length) {
+    $('surah').innerHTML = chapters.map((c) => {
+      const place = c.place ? `${c.place} • ` : '';
+      return `<option value="${c.id}">${c.id} — سورة ${c.name} (${place}${c.count} آية)</option>`;
+    }).join('');
+    $('surah').value = '86';
+  } else {
+    $('surah').classList.add('hidden'); $('surahNum').classList.remove('hidden');
+  }
+  loadPreferences();
+  hint();
+  loadQuranPreview();
+  loadDuration();
+  try {
+    const rs = await (await fetch('/api/reciters')).json();
+    if (rs.length) {
+      const g = document.createElement('optgroup');
+      g.label = 'المزيد من القرّاء (Quran.com)';
+      rs.forEach((r) => {
+        const o = document.createElement('option');
+        o.value = 'id:' + r.id;
+        o.textContent = r.name + (r.style ? ' — ' + r.style : '');
+        g.appendChild(o);
+      });
+      $('reciter').appendChild(g);
+    }
+  } catch (e) {}
+}
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const toAr = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
+
+const surahVal = () => (chapters.length ? $('surah').value : $('surahNum').value);
+function hint() {
+  const c = chapters.find((x) => String(x.id) === String(surahVal()));
+  if (c) {
+    $('countHint').textContent = `عدد آيات السورة: ${c.count} آية`;
+    const pagesTxt = c.pages && c.pages.length === 2
+      ? (c.pages[0] === c.pages[1] ? `صفحة ${c.pages[0]}` : `الصفحات ${c.pages[0]}–${c.pages[1]}`)
+      : '';
+    $('surahInfoBar').innerHTML = [
+      `<span class="info-badge">🔢 رقم السورة: <b>${c.id}</b></span>`,
+      c.place ? `<span class="info-badge">🕌 النزول: <b>${c.place}</b></span>` : '',
+      `<span class="info-badge">📖 الآيات: <b>${c.count}</b></span>`,
+      c.order ? `<span class="info-badge">📜 ترتيب النزول: <b>${c.order}</b></span>` : '',
+      pagesTxt ? `<span class="info-badge">📑 المصحف: <b>${pagesTxt}</b></span>` : '',
+    ].filter(Boolean).join('');
+  } else {
+    $('countHint').textContent = '';
+    $('surahInfoBar').innerHTML = '';
+  }
+}
+
+function selectFullSurah() {
+  const c = chapters.find((x) => String(x.id) === String(surahVal()));
+  if (!c) return;
+  $('from').value = 1;
+  $('to').value = c.count;
+  loadQuranPreview();
+  loadDuration();
+  resetAudioPreview();
+}
+
+function fmtSec(sec) {
+  const s = Math.round(sec);
+  if (s < 60) return `${s} ثانية`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m} د ${String(rem).padStart(2, '0')} ث`;
+}
+
+let durTimer = null;
+function loadDuration() {
+  clearTimeout(durTimer);
+  durTimer = setTimeout(async () => {
+    const s = parseInt(surahVal(), 10);
+    const f = parseInt($('from').value, 10);
+    const t = parseInt($('to').value || $('from').value, 10);
+    if (!(s >= 1 && s <= 114) || !(f >= 1) || !(t >= f)) {
+      $('durationBar').innerHTML = '';
+      $('durationWarn').classList.add('hidden');
+      return;
+    }
+    const c = chapters.find((x) => String(x.id) === String(s));
+    if (c && t > c.count) {
+      $('durationBar').innerHTML = '';
+      $('durationWarn').classList.add('hidden');
+      return;
+    }
+    $('durationBar').innerHTML = `<span class="info-badge">⏱️ جارٍ حساب مدة التلاوة…</span>`;
+    const recVal = $('reciter').value;
+    const reciter = recVal.startsWith('id:') ? '' : recVal;
+    const reciterId = recVal.startsWith('id:') ? recVal.slice(3) : '';
+    const basmalah = $('basmalahMode').value;
+    try {
+      const qs = new URLSearchParams({surah: s, from: f, to: t, reciter, reciterId, basmalah});
+      const d = await (await fetch('/api/duration?' + qs.toString())).json();
+      if (!d || typeof d.totalSeconds !== 'number') {
+        $('durationBar').innerHTML = '';
+        $('durationWarn').classList.add('hidden');
+        return;
+      }
+      const exactLabel = d.exact ? '' : ' (تقريبية)';
+      const badges = [
+        `<span class="info-badge">🎙️ مدة التلاوة${exactLabel}: <b>${fmtSec(d.recitationSeconds)}</b></span>`,
+        d.basmalahSeconds > 0 ? `<span class="info-badge">﷽ البسملة: <b>+${d.basmalahSeconds} ث</b></span>` : '',
+        `<span class="info-badge">🎬 المدة الكلية للفيديو: <b>${fmtSec(d.totalSeconds)}</b></span>`,
+      ].filter(Boolean);
+      $('durationBar').innerHTML = badges.join('');
+
+      const isLong = document.querySelector('input[name=videoType]:checked').value === 'long';
+      if (!isLong && d.totalSeconds > 90) {
+        $('durationWarn').textContent = `⚠️ تنبيه: المدة الكلية (${Math.round(d.totalSeconds)}ث) أطول من 90 ثانية (حد Reels/Shorts الآمن). يمكنك تقليل الآيات أو اختيار "فيديو طويل (16:9)".`;
+        $('durationWarn').classList.remove('hidden');
+      } else {
+        $('durationWarn').classList.add('hidden');
+      }
+    } catch (e) {
+      $('durationBar').innerHTML = '';
+      $('durationWarn').classList.add('hidden');
+    }
+  }, 250);
+}
+
+function resetAudioPreview() {
+  const player = $('audioPreviewPlayer');
+  if (player) {
+    player.pause();
+    player.removeAttribute('src');
+    player.classList.add('hidden');
+  }
+  if ($('audioPreviewStatus')) {
+    $('audioPreviewStatus').textContent = 'اسمع صوت القارئ مع البسملة والصوت البيئي قبل بدء الريندر';
+    $('audioPreviewStatus').className = 'hint';
+  }
+}
+
+async function previewAudio() {
+  const s = parseInt(surahVal(), 10);
+  const f = parseInt($('from').value, 10);
+  const t = parseInt($('to').value || $('from').value, 10);
+  if (!(s >= 1 && s <= 114) || !(f >= 1) || !(t >= f)) {
+    $('audioPreviewStatus').textContent = '✖ أرقام السورة/الآيات غير صحيحة';
+    $('audioPreviewStatus').className = 'hint bad';
+    return;
+  }
+  const btn = $('previewAudioBtn');
+  const status = $('audioPreviewStatus');
+  const player = $('audioPreviewPlayer');
+  btn.disabled = true;
+  status.textContent = '⏳ جارٍ تجهيز الصوت للمعاينة…';
+  status.className = 'hint';
+  try {
+    const recVal = $('reciter').value;
+    const qs = new URLSearchParams({
+      surah: s,
+      from: f,
+      to: t,
+      reciter: recVal.startsWith('id:') ? '' : recVal,
+      reciterId: recVal.startsWith('id:') ? recVal.slice(3) : '',
+      basmalah: $('basmalahMode').value,
+      ambient: $('ambient').value,
+    });
+    const res = await (await fetch('/api/preview-audio?' + qs.toString())).json();
+    if (!res.ok || !res.url) throw new Error(res.error || 'فشل تجهيز الصوت');
+    player.src = res.url + '?t=' + Date.now();
+    player.classList.remove('hidden');
+    status.textContent = res.truncated ? '✔ جاهز (معاينة أول 10 آيات فقط)' : '✔ الصوت جاهز — استمع الآن';
+    status.className = 'hint ok';
+    player.play().catch(() => {});
+  } catch (e) {
+    status.textContent = '✖ ' + e.message;
+    status.className = 'hint bad';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+let previewTimer = null;
+function loadQuranPreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const s = parseInt(surahVal(), 10);
+    const f = parseInt($('from').value, 10);
+    const t = parseInt($('to').value || $('from').value, 10);
+    if (!(s >= 1 && s <= 114) || !(f >= 1) || !(t >= f)) {
+      $('quranPreviewWrap').classList.add('hidden');
+      return;
+    }
+    const c = chapters.find((x) => String(x.id) === String(s));
+    if (c && t > c.count) {
+      $('quranPreviewWrap').classList.remove('hidden');
+      $('quranPreviewMeta').textContent = '';
+      $('quranPreviewBox').innerHTML = `<span class="bad">رقم الآية (${t}) يتجاوز عدد آيات السورة (${c.count}).</span>`;
+      return;
+    }
+    $('quranPreviewWrap').classList.remove('hidden');
+    const count = t - f + 1;
+    $('quranPreviewMeta').textContent = count > 50 ? `معاينة أول 50 آية من أصل ${count}` : `${count} آية`;
+    $('quranPreviewBox').innerHTML = '<span style="color:var(--mut); font-size:15px">⏳ جارٍ جلب النص القرآني…</span>';
+    try {
+      const res = await (await fetch(`/api/verses?surah=${s}&from=${f}&to=${t}`)).json();
+      const verses = res.verses || [];
+      if (!verses.length) {
+        $('quranPreviewBox').innerHTML = '<span style="color:var(--mut); font-size:15px">تعذر جلب النص القرآني حالياً.</span>';
+        return;
+      }
+      $('quranPreviewBox').innerHTML = verses.map((v) =>
+        `<span>${v.text}</span><span class="verse-num-badge">﴿${toAr(v.n)}﴾</span>`
+      ).join(' ');
+    } catch (e) {
+      $('quranPreviewBox').innerHTML = '<span style="color:var(--mut); font-size:15px">تعذر الاتصال لجلب النص القرآني.</span>';
+    }
+  }, 200);
+}
+
+$('surah').onchange = () => {
+  const c = chapters.find((x) => String(x.id) === String(surahVal()));
+  if (c) {
+    if (parseInt($('from').value, 10) > c.count) $('from').value = 1;
+    if (parseInt($('to').value, 10) > c.count) $('to').value = Math.min(3, c.count);
+  }
+  hint();
+  savePreferences();
+  loadQuranPreview();
+  loadDuration();
+  resetAudioPreview();
+};
+$('surahNum').oninput = () => { hint(); loadQuranPreview(); loadDuration(); resetAudioPreview(); };
+$('from').oninput = () => { loadQuranPreview(); loadDuration(); resetAudioPreview(); };
+$('to').oninput = () => { loadQuranPreview(); loadDuration(); resetAudioPreview(); };
+$('reciter').onchange = () => { savePreferences(); loadDuration(); resetAudioPreview(); };
+$('theme').onchange = savePreferences;
+$('textPosition').onchange = savePreferences;
+$('textEffect').onchange = savePreferences;
+$('ambient').onchange = () => { savePreferences(); resetAudioPreview(); };
+$('basmalahMode').onchange = () => { savePreferences(); loadDuration(); resetAudioPreview(); };
+
+// البحث الذكي عن الآيات
+$('smartSearch').addEventListener('input', (e) => {
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  if (q.length < 2) { $('searchResults').classList.add('hidden'); return; }
+  searchTimer = setTimeout(async () => {
+    try {
+      const res = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json();
+      const results = res.results || [];
+      if (!results.length) {
+        $('searchResults').innerHTML = '<div style="padding:10px; color:var(--mut); font-size:13px">لم يتم العثور على نتائج. جرب كلمات أخرى.</div>';
+        $('searchResults').classList.remove('hidden');
+        return;
+      }
+      $('searchResults').innerHTML = results.map(r => {
+        const ch = chapters.find(c => c.id === r.surah);
+        const sName = ch ? ch.name : `سورة ${r.surah}`;
+        return `
+          <div class="search-item" onclick="selectSearchResult(${r.surah}, ${r.ayah})">
+            <div class="search-meta">سورة ${sName} — الآية ${r.ayah}</div>
+            <div class="search-text">${r.text}</div>
+          </div>
+        `;
+      }).join('');
+      $('searchResults').classList.remove('hidden');
+    } catch (err) {
+      $('searchResults').classList.add('hidden');
+    }
+  }, 350);
+});
+
+function selectSearchResult(surahId, ayahNum) {
+  pickVerse(surahId, ayahNum, ayahNum);
+  $('searchResults').classList.add('hidden');
+  $('smartSearch').value = '';
+}
+
+document.addEventListener('click', (e) => {
+  if (!$('smartSearch').contains(e.target) && !$('searchResults').contains(e.target)) {
+    $('searchResults').classList.add('hidden');
+  }
+});
+
+// اختيار آية مختارة
+function pickVerse(surahId, fromAyah, toAyah) {
+  if (chapters.length) $('surah').value = String(surahId);
+  else $('surahNum').value = String(surahId);
+  $('from').value = fromAyah;
+  $('to').value = toAyah;
+  hint();
+  loadQuranPreview();
+  loadDuration();
+  resetAudioPreview();
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  if (event && event.target) event.target.classList.add('active');
+}
+
+// التحكم بنوع الخلفية
+document.querySelectorAll('input[name=sm]').forEach((r) => r.onchange = () => {
+  const val = document.querySelector('input[name=sm]:checked').value;
+  $('pexBox').classList.toggle('hidden', val !== 'pexels');
+  $('customBox').classList.toggle('hidden', val !== 'custom');
+});
+
+// رفع الخلفية
+const dropZone = $('dropZone');
+const fileInput = $('fileInput');
+
+['dragenter', 'dragover'].forEach(n => dropZone.addEventListener(n, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(n => dropZone.addEventListener(n, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
+
+dropZone.addEventListener('drop', (e) => {
+  const files = e.dataTransfer.files;
+  if (files && files.length) handleFileUpload(files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files && fileInput.files.length) handleFileUpload(fileInput.files[0]);
+});
+
+async function handleFileUpload(file) {
+  $('dropPrompt').textContent = `⏳ جارٍ رفع "${file.name}"...`;
+  try {
+    const res = await fetch('/api/upload-bg', {
+      method: 'POST',
+      headers: {'x-file-name': encodeURIComponent(file.name)},
+      body: file
+    });
+    const j = await res.json();
+    if (j.ok && j.path) {
+      $('customBgPath').value = j.path;
+      $('dropPrompt').classList.add('hidden');
+      $('uploadedFileName').textContent = `✔ تم اختيار الخلفية: ${file.name}`;
+      $('uploadedFileName').classList.remove('hidden');
+    } else {
+      throw new Error(j.error || 'فشل الرفع');
+    }
+  } catch (err) {
+    $('dropPrompt').textContent = `✖ خطأ في الرفع: ${err.message}`;
+    $('dropPrompt').classList.remove('hidden');
+  }
+}
+
+// تغيير نوع الفيديو (ريلز أو طويل)
+function onVideoTypeChange() {
+  const isLong = document.querySelector('input[name=videoType]:checked').value === 'long';
+  $('longVideoNotice').classList.toggle('hidden', !isLong);
+  const wrapper = document.querySelector('.video-preview-wrapper');
+  if (wrapper) {
+    if (isLong) {
+      wrapper.style.maxWidth = '640px';
+      wrapper.style.aspectRatio = '16/9';
+    } else {
+      wrapper.style.maxWidth = '340px';
+      wrapper.style.aspectRatio = '9/16';
+    }
+  }
+  loadDuration();
+}
+
+// نسخ عنوان ووصف يوتيوب
+function copyYoutubeSeo() {
+  const t = $('ytTitle').value;
+  const d = $('ytDesc').value;
+  const text = `${t}\n\n${d}`;
+  navigator.clipboard.writeText(text).then(() => {
+    alert('✔ تم نسخ عنوان ووصف يوتيوب إلى الحافظة!');
+  });
+}
+
+// زر تبديل منطقة الأمان
+function toggleSafeZone() {
+  const overlay = $('safeZoneOverlay');
+  const isHidden = overlay.classList.toggle('hidden');
+  $('toggleSafeZoneBtn').textContent = isHidden ? '🛡️ إظهار منطقة أمان تيك توك' : '✕ إخفاء منطقة الأمان';
+}
+
+// زر النسخ
+function copyCaption() {
+  const cap = $('cap');
+  cap.select();
+  navigator.clipboard.writeText(cap.value).then(() => {
+    $('copyFeedback').classList.remove('hidden');
+    setTimeout(() => $('copyFeedback').classList.add('hidden'), 2500);
+  });
+}
+
+$('go').onclick = async () => {
+  savePreferences();
+  const sm = document.querySelector('input[name=sm]:checked').value;
+  const preset = $('preset').value;
+  const isLong = document.querySelector('input[name=videoType]:checked').value === 'long';
+  const body = {
+    surah: surahVal(), from: $('from').value, to: $('to').value,
+    reciter: $('reciter').value.startsWith('id:') ? '' : $('reciter').value,
+    reciterId: $('reciter').value.startsWith('id:') ? $('reciter').value.slice(3) : '',
+    handle: $('handle').value.trim(), outroText: $('outro').value.trim(), translation: $('tr').value,
+    sceneMode: sm,
+    scenes: $('scenes').value,
+    customBg: $('customBgPath').value,
+    pexelsKey: $('pexKey').value,
+    preset: preset,
+    preview: preset === '720p',
+    isLong: isLong,
+    waveform: $('waveform').checked,
+    textEffect: $('textEffect').value,
+    theme: $('theme').value,
+    textPosition: $('textPosition').value,
+    ambient: $('ambient').value,
+    basmalahMode: $('basmalahMode').value,
+  };
+  $('go').disabled = true; $('resCard').classList.add('hidden'); $('logCard').classList.remove('hidden');
+  $('log').textContent = ''; $('state').textContent = '⏳ جارٍ تجهيز وتصيير الفيديو…'; $('state').className = '';
+  const r = await fetch('/api/run', {method: 'POST', body: JSON.stringify(body)});
+  if (!r.ok) { const j = await r.json(); $('state').textContent = '✖ ' + (j.error || 'خطأ'); $('state').className = 'bad'; $('go').disabled = false; return; }
+  clearInterval(timer); timer = setInterval(poll, 1000);
+};
+
+async function poll() {
+  const s = await (await fetch('/api/status')).json();
+  if (s.idle) return;
+  const pre = $('log'); const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30;
+  pre.textContent = s.log.replace(/\r/g, '\n'); if (atEnd) pre.scrollTop = pre.scrollHeight;
+  if (!s.done) return;
+  clearInterval(timer); $('go').disabled = false;
+  if (s.file) {
+    $('state').textContent = '✔ تم إنشاء وتخزين الفيديو بنجاح!'; $('state').className = 'ok';
+    const u = '/out/' + encodeURIComponent(s.file) + '?t=' + Date.now();
+    $('vid').src = u; $('dl').href = u; $('dl').setAttribute('download', s.file);
+
+    // مسار التخزين المنظم
+    const folder = s.subFolder || 'reels';
+    const rootPath = s.videosRoot || 'out';
+    $('storagePath').textContent = `${rootPath}/${folder}/${s.file}`;
+
+    // رابط الغلاف
+    if (s.cover) {
+      const cu = '/out/' + encodeURIComponent(s.cover) + '?t=' + Date.now();
+      $('dlCover').href = cu;
+      $('dlCover').setAttribute('download', s.cover);
+      $('dlCover').classList.remove('hidden');
+    } else {
+      $('dlCover').classList.add('hidden');
+    }
+
+    // رابط وملف الـ SEO
+    const baseNoExt = s.file.replace(/\.mp4$/, '');
+    const seoFileName = `${baseNoExt}_seo.json`;
+    const seoUrl = '/out/' + encodeURIComponent(seoFileName);
+    $('dlSeo').href = seoUrl;
+    $('dlSeo').setAttribute('download', seoFileName);
+    $('dlSeo').classList.remove('hidden');
+
+    // تعبئة حقول الـ SEO
+    if (s.seo) {
+      $('ytTitle').value = s.seo.youtube ? s.seo.youtube.title : '';
+      $('ytDesc').value = s.seo.youtube ? s.seo.youtube.description : '';
+      $('cap').value = s.seo.instagram ? s.seo.instagram.caption : '';
+    } else {
+      const handle = $('handle').value.trim();
+      const rec = $('reciter').selectedOptions[0].textContent.split(' — ')[0];
+      const surahName = $('surah').selectedOptions && $('surah').selectedOptions[0] ? $('surah').selectedOptions[0].textContent.split(' — ')[1] : '';
+      $('ytTitle').value = `${surahName} | بصوت القارئ ${rec}`;
+      $('ytDesc').value = `تلاوة خاشعة لـ${surahName} بصوت ${rec}.\n\n#قرآن #quran #تلاوة`;
+      $('cap').value = `${s.caption ? s.caption.split('\n')[0] : surahName}\nبصوت القارئ: ${rec}\n${handle ? 'الحساب: ' + handle + '\n' : ''}\n﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾\n\n#قرآن #القرآن_الكريم #تلاوة_خاشعة #سورة_${surahName ? surahName.replace(/\s+/g, '_') : 'القرآن'} #quran #reels #explore #foryou #اسلام`;
+    }
+
+    onVideoTypeChange();
+    $('resCard').classList.remove('hidden'); $('resCard').scrollIntoView({behavior: 'smooth'});
+  } else {
+    $('state').textContent = '✖ فشل الإنشاء — تفاصيل الخطأ موضحة في السجل أدناه'; $('state').className = 'bad';
+  }
+}
+init();
+</script>
+</body>
+</html>
