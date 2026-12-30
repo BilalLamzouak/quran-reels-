@@ -55,8 +55,8 @@ An open-source, cross-platform (**Windows / macOS / Linux**) automated Quran rec
 ## التثبيت والتشغيل / Installation & Usage
 
 ```bash
-git clone https://github.com/BilalLamzouak/quran-reels.git
-cd quran-reels
+git clone https://github.com/BilalLamzouak/quran-reels-.git
+cd quran-reels-
 npm install
 ```
 
